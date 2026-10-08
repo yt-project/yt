@@ -22,10 +22,6 @@ class TestColorMaps(unittest.TestCase):
         os.chdir(self.curdir)
         shutil.rmtree(self.tmpdir)
 
-    # plt.show() warns on the non-interactive Agg backend
-    @pytest.mark.filterwarnings(
-        "ignore:FigureCanvasAgg is non-interactive:UserWarning"
-    )
     @requires_backend("Agg")
     def test_show_colormaps(self):
         show_colormaps()
@@ -41,10 +37,6 @@ class TestColorMaps(unittest.TestCase):
         )
         assert_equal(str(ex.value), desired)
 
-    # plt.show() warns on the non-interactive Agg backend
-    @pytest.mark.filterwarnings(
-        "ignore:FigureCanvasAgg is non-interactive:UserWarning"
-    )
     @requires_backend("Agg")
     def test_make_colormap(self):
         make_colormap(
