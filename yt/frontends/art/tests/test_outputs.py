@@ -37,15 +37,15 @@ def test_d9p():
             for dobj_name in dso:
                 for weight_field in [None, ("gas", "density")]:
                     if field[0] not in ds.particle_types:
-                        yield PixelizedProjectionValuesTest(
+                        PixelizedProjectionValuesTest(
                             d9p, axis, field, weight_field, dobj_name
-                        )
-                yield FieldValuesTest(
+                        )()
+                FieldValuesTest(
                     d9p,
                     field,
                     obj_type=dobj_name,
                     particle_type=field[0] in ds.particle_types,
-                )
+                )()
 
 
 @requires_ds(d9p, big_data=True)
