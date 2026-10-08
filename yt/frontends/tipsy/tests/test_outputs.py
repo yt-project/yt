@@ -36,7 +36,8 @@ pkdgrav_kwargs = {
 @requires_ds(pkdgrav, big_data=True, file_check=True)
 def test_pkdgrav():
     ds = data_dir_load(pkdgrav, TipsyDataset, (), kwargs=pkdgrav_kwargs)
-    yield from nbody_answer(ds, "halo1e11_run1.00400", 26847360, _fields)
+    for test in nbody_answer(ds, "halo1e11_run1.00400", 26847360, _fields):
+        test()
     psc = ParticleSelectionComparison(ds)
     psc.run_defaults()
 
@@ -57,7 +58,8 @@ def test_gasoline_dmonly():
         "unit_base": {"length": (60.0, "Mpccm/h")},
     }
     ds = data_dir_load(gasoline_dmonly, TipsyDataset, (), kwargs)
-    yield from nbody_answer(ds, "agora_1e11.00400", 10550576, _fields)
+    for test in nbody_answer(ds, "agora_1e11.00400", 10550576, _fields):
+        test()
     psc = ParticleSelectionComparison(ds)
     psc.run_defaults()
 
@@ -93,11 +95,9 @@ def test_tipsy_galaxy():
     # psc = ParticleSelectionComparison(ds)
     # psc.run_defaults()
     for test in sph_answer(ds, "galaxy.00300", 315372, tg_sph_fields):
-        test_tipsy_galaxy.__name__ = test.description
-        yield test
+        test()
     for test in nbody_answer(ds, "galaxy.00300", 315372, tg_nbody_fields):
-        test_tipsy_galaxy.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(gasoline_dmonly)
