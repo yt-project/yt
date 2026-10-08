@@ -181,5 +181,4 @@ def test_cfradial_grid_field_values():
     for test in small_patch_amr(
         ds, fields_to_check, input_center=ds.domain_center, input_weight=wtfield
     ):
-        test_cfradial_grid_field_values.__name__ = test.description
-        yield test
+        test()
