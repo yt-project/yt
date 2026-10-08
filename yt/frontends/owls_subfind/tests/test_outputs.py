@@ -29,7 +29,7 @@ def test_fields_g8():
     ds = data_dir_load(g8)
     assert_equal(str(ds), os.path.basename(g8))
     for field in _fields:
-        yield FieldValuesTest(g8, field, particle_type=True)
+        FieldValuesTest(g8, field, particle_type=True)()
 
 
 @requires_module("h5py")
@@ -38,4 +38,4 @@ def test_fields_g1():
     ds = data_dir_load(g1)
     assert_equal(str(ds), os.path.basename(g1))
     for field in _fields:
-        yield FieldValuesTest(g1, field, particle_type=True)
+        FieldValuesTest(g1, field, particle_type=True)()
