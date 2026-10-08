@@ -22,8 +22,7 @@ def test_gc():
     ds = data_dir_load(gc)
     assert_equal(str(ds), "data.0077.3d.hdf5")
     for test in small_patch_amr(ds, _fields):
-        test_gc.__name__ = test.description
-        yield test
+        test()
 
 
 tb = "TurbBoxLowRes/data.0005.3d.hdf5"
@@ -35,8 +34,7 @@ def test_tb():
     ds = data_dir_load(tb)
     assert_equal(str(ds), "data.0005.3d.hdf5")
     for test in small_patch_amr(ds, _fields):
-        test_tb.__name__ = test.description
-        yield test
+        test()
 
 
 iso = "IsothermalSphere/data.0000.3d.hdf5"
@@ -48,8 +46,7 @@ def test_iso():
     ds = data_dir_load(iso)
     assert_equal(str(ds), "data.0000.3d.hdf5")
     for test in small_patch_amr(ds, _fields):
-        test_iso.__name__ = test.description
-        yield test
+        test()
 
 
 _zp_fields = (("chombo", "rhs"), ("chombo", "phi"))
@@ -62,8 +59,7 @@ def test_zp():
     ds = data_dir_load(zp)
     assert_equal(str(ds), "plt32.2d.hdf5")
     for test in small_patch_amr(ds, _zp_fields, input_center="c", input_weight="rhs"):
-        test_zp.__name__ = test.description
-        yield test
+        test()
 
 
 kho = "KelvinHelmholtz/data.0004.hdf5"
@@ -75,8 +71,7 @@ def test_kho():
     ds = data_dir_load(kho)
     assert_equal(str(ds), "data.0004.hdf5")
     for test in small_patch_amr(ds, _fields):
-        test_kho.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
