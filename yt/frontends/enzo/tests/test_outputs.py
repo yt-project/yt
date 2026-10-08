@@ -110,19 +110,18 @@ def test_moving7():
     ds = data_dir_load(m7)
     assert_equal(str(ds), "moving7_0010")
     for test in small_patch_amr(m7, _fields):
-        test_moving7.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
 @requires_ds(g30, big_data=True)
 def test_galaxy0030():
     ds = data_dir_load(g30)
-    yield check_color_conservation(ds)
+    check, *args = check_color_conservation(ds)
+    check(*args)
     assert_equal(str(ds), "galaxy0030")
     for test in big_patch_amr(ds, _fields):
-        test_galaxy0030.__name__ = test.description
-        yield test
+        test()
     assert_equal(ds.particle_type_counts, {"io": 1124453})
 
 
@@ -132,8 +131,7 @@ def test_toro1d():
     ds = data_dir_load(toro1d)
     assert_equal(str(ds), "data0001")
     for test in small_patch_amr(ds, ds.field_list):
-        test_toro1d.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
@@ -142,8 +140,7 @@ def test_kh2d():
     ds = data_dir_load(kh2d)
     assert_equal(str(ds), "DD0011")
     for test in small_patch_amr(ds, ds.field_list):
-        test_kh2d.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
@@ -151,7 +148,8 @@ def test_kh2d():
 def test_ecp():
     ds = data_dir_load(ecp)
     # Now we test our species fields
-    yield check_color_conservation(ds)
+    check, *args = check_color_conservation(ds)
+    check(*args)
 
 
 @requires_module("h5py")
