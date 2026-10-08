@@ -45,7 +45,7 @@ def test_cantor_5():
             assert_almost_equal(ray["dts"].sum(dtype="float64"), 1.0, 8)
     for field in _fields:
         for dobj_name in dso:
-            yield FieldValuesTest(c5, field, dobj_name)
+            FieldValuesTest(c5, field, dobj_name)()
 
 
 @requires_module("h5py")
