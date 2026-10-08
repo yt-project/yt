@@ -23,17 +23,16 @@ def test_cm1_mesh_fields():
     # run the small_patch_amr tests on safe fields
     ic = ds.domain_center
     for test in small_patch_amr(ds, _fields, input_center=ic, input_weight=None):
-        test_cm1_mesh_fields.__name__ = test.description
-        yield test
+        test()
 
     # manually run the Grid and Field Values tests on dbz (do not want to run the
     # ProjectionValuesTest for this field)
     if can_run_ds(ds):
         dso = [None, ("sphere", (ic, (0.1, "unitary")))]
         for field in [("cm1", "dbz")]:
-            yield GridValuesTest(ds, field)
+            GridValuesTest(ds, field)()
             for dobj_name in dso:
-                yield FieldValuesTest(ds, field, dobj_name)
+                FieldValuesTest(ds, field, dobj_name)()
 
 
 @requires_file(cm1sim)
