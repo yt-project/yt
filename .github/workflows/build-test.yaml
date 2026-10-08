@@ -36,7 +36,7 @@ jobs:
     - run: uv lock --check
 
   build:
-    name: "${{ matrix.tests-type }} tests: py${{ matrix.python-version }} on ${{ matrix.os }} (${{ matrix.test-runner }})"
+    name: "${{ matrix.tests-type }} tests: py${{ matrix.python-version }} on ${{ matrix.os }}"
     needs: [check-lock-file]
     strategy:
       # run all tests even if e.g. image tests fail early
@@ -48,51 +48,30 @@ jobs:
         python-version: ['3.14']
         sync_args: [--extra=full]
         tests-type: [unit]
-        test-runner: [pytest]
         cache-suffix: [null]
         include:
           - os: windows-latest
             python-version: '3.14'
             sync_args: --extra=full
             tests-type: unit
-            test-runner: pytest
             cache-suffix: alldeps
           - os: ubuntu-22.04
             python-version: '3.10.4'
             sync_args: --resolution=lowest
             tests-type: unit
-            test-runner: pytest
             cache-suffix: oldestdeps
-          - os: ubuntu-latest
-            # this job is necessary for non-answer, 'yield' based tests
-            # because pytest doesn't support such tests
-            python-version: '3.10'
-            sync_args: "--extra=full --group=nosetest"
-            tests-type: unit
-            test-runner: nose
-            cache-suffix: alldeps-nose
-          - os: ubuntu-latest
-            # answer tests use 'yield', so they require nose
-            # they are also attached to a specific, occasionally updated, Python version
-            # but it does *not* have to match the current minimal supported version
-            python-version: '3.10'
-            sync_args: "--extra=full --group=nosetest"
-            tests-type: answer
-            test-runner: nose
-            cache-suffix: alldeps-nose
           - os: ubuntu-latest
             # minimal tests with latest Python and no optional dependencies
             python-version: '3.15'
             sync_args: null
             tests-type: unit
-            test-runner: pytest
             cache-suffix: minimal
 
     runs-on: ${{ matrix.os }}
 
     concurrency:
       # auto-cancel any in-progress job *on the same branch*
-      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.tests-type }}-py${{ matrix.python-version }}-${{ matrix.os }}-${{ matrix.test-runner }}-${{ matrix.sync_args }}
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.tests-type }}-py${{ matrix.python-version }}-${{ matrix.os }}-${{ matrix.sync_args }}
       cancel-in-progress: true
 
     steps:
@@ -112,23 +91,8 @@ jobs:
         sync_args: ${{ matrix.sync_args}}
       run: source ./tests/ci_install.sh
 
-    - name: Patch nosetest
-      if: matrix.test-runner == 'nose'
-      # note: this could be handled with [tool.uv.sources]
-      run: |
-        find .venv/lib/python${{matrix.python-version}}/site-packages/nose -name '*.py' \
-          -exec sed -i -e s/collections.Callable/collections.abc.Callable/g '{}' ';'
-
     - name: Run Unit Tests (pytest)
-      if: matrix.test-runner == 'pytest'
       run: uv run --no-sync pytest yt --color=yes ${{ contains(matrix.sync_args , 'resolution=lowest' ) && '-Wdefault' || '' }}
-      env:
-        MPLCONFIGDIR: tests
-
-    - name: Run Tests (nose)
-      if: matrix.test-runner == 'nose'
-      run: |
-        cat nose_ignores | xargs uv run python -m nose -c nose_unit.cfg --traverse-namespace
       env:
         MPLCONFIGDIR: tests
 
