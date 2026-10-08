@@ -25,7 +25,7 @@ def test_fields_r1():
     ds = data_dir_load(r1)
     assert_equal(str(ds), os.path.basename(r1))
     for field in _fields:
-        yield FieldValuesTest(r1, field, particle_type=True)
+        FieldValuesTest(r1, field, particle_type=True)()
 
 
 @requires_file(r1)
