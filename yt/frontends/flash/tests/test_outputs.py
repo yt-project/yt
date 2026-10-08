@@ -29,8 +29,7 @@ def test_sloshing():
     ds = data_dir_load(sloshing)
     assert_equal(str(ds), "sloshing_low_res_hdf5_plt_cnt_0300")
     for test in small_patch_amr(ds, _fields):
-        test_sloshing.__name__ = test.description
-        yield test
+        test()
 
 
 _fields_2d = (("gas", "temperature"), ("gas", "density"))
@@ -44,8 +43,7 @@ def test_wind_tunnel():
     ds = data_dir_load(wt)
     assert_equal(str(ds), "windtunnel_4lev_hdf5_plt_cnt_0030")
     for test in small_patch_amr(ds, _fields_2d):
-        test_wind_tunnel.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
@@ -138,8 +136,7 @@ def test_fid_1to3_b1():
     for test in nbody_answer(
         ds, "fiducial_1to3_b1_hdf5_part_0080", 6684119, fid_1to3_b1_fields
     ):
-        test_fid_1to3_b1.__name__ = test.description
-        yield test
+        test()
 
 
 loc_bub_dust = "LocBub_dust/LocBub_dust_hdf5_plt_cnt_0220"
