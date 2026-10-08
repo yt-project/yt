@@ -37,7 +37,7 @@ def test_orbit_traj():
         def field_func(name):
             return traj[field]  # noqa: B023
 
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
 
 
 @requires_ds("enzo_tiny_cosmology/DD0000/DD0000")
@@ -62,4 +62,4 @@ def test_etc_traj():
         def field_func(name):
             return traj[field]  # noqa: B023
 
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
