@@ -332,7 +332,6 @@ combine-as-imports = true
 [tool.pytest.ini_options]
 addopts = '''
     -rsfE
-    --ignore-glob='/*_nose.py'
     --ignore-glob='/*/yt/data_objects/level_sets/tests/test_clump_finding.py'
     --ignore-glob='/*/yt/data_objects/tests/test_connected_sets.py'
     --ignore-glob='/*/yt/data_objects/tests/test_dataset_access.py'
@@ -351,7 +350,6 @@ addopts = '''
     --ignore-glob='/*/yt/frontends/gadget/tests/test_outputs.py'
     --ignore-glob='/*/yt/frontends/gadget_fof/tests/test_outputs.py'
     --ignore-glob='/*/yt/frontends/gdf/tests/test_outputs.py'
-    --ignore-glob='/*/yt/frontends/gdf/tests/test_outputs_nose.py'
     --ignore-glob='/*/yt/frontends/gizmo/tests/test_outputs.py'
     --ignore-glob='/*/yt/frontends/halo_catalog/tests/test_outputs.py'
     --ignore-glob='/*/yt/frontends/moab/tests/test_c5.py'
