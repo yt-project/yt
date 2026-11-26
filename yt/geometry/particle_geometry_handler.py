@@ -315,9 +315,11 @@ class ParticleIndex(Index):
             )
         mask = self.regions._coarse_collision_flags()
         mask_threshold = 1
-        max_npart = max(sum(d.total_particles.values()) for d in self.data_files) * 28
-        sub_mi1 = np.zeros(max_npart, "uint64")
-        sub_mi2 = np.zeros(max_npart, "uint64")
+        # _refined_index_data_file still takes sub-index buffers in its
+        # signature but does not use them, so don't allocate 28x the largest
+        # file's particle count for them.
+        sub_mi1 = np.zeros(0, "uint64")
+        sub_mi2 = np.zeros(0, "uint64")
         pb = get_pbar("Initializing refined index", len(self.data_files))
         count_threshold = getattr(self, "_index_count_threshold", 256)
         mylog.debug(
