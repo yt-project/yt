@@ -236,6 +236,9 @@ class ParticleIndex(Index):
             self.regions.reset_bitmasks()
             max_hsml = self._initialize_coarse_index()
             self._initialize_refined_index()
+            # The scratch space and per-cell particle counts are only needed
+            # while building; don't keep them for the life of the index.
+            self.regions._end_build()
             wdir = os.path.dirname(fname)
             if not dont_cache and os.access(wdir, os.W_OK):
                 # Sometimes os mis-reports whether a directory is writable,
@@ -263,6 +266,8 @@ class ParticleIndex(Index):
     def _initialize_coarse_index(self):
         max_hsml = 0.0
         pb = get_pbar("Initializing coarse index ", len(self.data_files))
+        self.regions._begin_build()
+        local_files = []
         for i, data_file in parallel_objects(enumerate(self.data_files)):
             pb.update(i + 1)
             for ptype, pos in self.io._yield_coordinates(data_file):
@@ -276,34 +281,52 @@ class ParticleIndex(Index):
                 else:
                     hsml = None
                 self.regions._coarse_index_data_file(pos, hsml, data_file.file_id)
+            # Finalize each file's coarse bitmap as soon as all of its particle
+            # types have been indexed, so only one file's scratch is live.
+            self.regions._set_coarse_index_data_file(data_file.file_id)
+            local_files.append(data_file.file_id)
         pb.finish()
-        self.regions.masks = self.comm.mpi_allreduce(self.regions.masks, op="sum")
         self.regions.particle_counts = self.comm.mpi_allreduce(
             self.regions.particle_counts, op="sum"
         )
-        for data_file in self.data_files:
-            self.regions._set_coarse_index_data_file(data_file.file_id)
+        if self.comm.size > 1:
+            # Every process needs every file's coarse bitmap; exchange the
+            # compressed bitmaps rather than a dense (ncoarse, nfiles) array.
+            local = {fid: self.regions._dump_file_bitmask(fid) for fid in local_files}
+            combined = self.comm.par_combine_object(local, datatype="dict", op="join")
+            for fid, serialized in combined.items():
+                if fid not in local:
+                    self.regions._load_file_bitmask(fid, serialized)
         self.regions.find_collisions_coarse()
         if max_hsml > 0.0 and self.pii.mutable_index:
             self._order2_update(max_hsml)
         return max_hsml
 
     def _initialize_refined_index(self):
-        mask = self.regions.masks.sum(axis=1).astype("uint8")
+        # Refinement is only considered in coarse cells that at least two
+        # files touch.  find_collisions_coarse has already computed exactly
+        # that set, so expand it to one flag byte per cell rather than keeping
+        # a per-cell count of files (which needed its own dense array and
+        # wrapped at 256 files when cast to uint8).
+        if getattr(self, "_index_mask_threshold", 2) != 2:
+            raise NotImplementedError(
+                "Only _index_mask_threshold = 2 (cells shared by at least two "
+                "files) is supported."
+            )
+        mask = self.regions._coarse_collision_flags()
+        mask_threshold = 1
         max_npart = max(sum(d.total_particles.values()) for d in self.data_files) * 28
         sub_mi1 = np.zeros(max_npart, "uint64")
         sub_mi2 = np.zeros(max_npart, "uint64")
         pb = get_pbar("Initializing refined index", len(self.data_files))
-        mask_threshold = getattr(self, "_index_mask_threshold", 2)
         count_threshold = getattr(self, "_index_count_threshold", 256)
         mylog.debug(
-            "Using estimated thresholds of %s and %s for refinement",
-            mask_threshold,
+            "Using a particle count threshold of %s for refinement",
             count_threshold,
         )
         total_refined = 0
         total_coarse_refined = (
-            (mask >= 2) & (self.regions.particle_counts > count_threshold)
+            (mask > 0) & (self.regions.particle_counts > count_threshold)
         ).sum()
         mylog.debug(
             "This should produce roughly %s zones, for %s of the domain",
