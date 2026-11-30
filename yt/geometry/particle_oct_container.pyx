@@ -19,8 +19,9 @@ from ewah_bool_utils.ewah_bool_array cimport (
 )
 from libc.math cimport ceil, log2
 from libc.stdlib cimport free, malloc
-from libcpp.algorithm cimport sort as csort
 from libcpp.map cimport map as cmap
+from libcpp.algorithm cimport lower_bound
+from libcpp.algorithm cimport sort as csort
 from libcpp.vector cimport vector
 
 import numpy as np
@@ -431,6 +432,12 @@ cdef class ParticleBitmap:
     cdef public np.int32_t index_order1
     cdef public np.int32_t index_order2
     cdef public object masks
+    # Sorted coarse indices refined in self.collisions, so that is_refined
+    # lookups are a binary search; EWAH get() scans the compressed bitmap
+    # from its start on every call (up to ~1 ms per call at order 9).
+    # Rebuilt whenever the collisions change (see _refined_coarse_reset).
+    cdef vector[size_t] _refined_coarse
+    cdef object _refined_coarse_src
     cdef public object particle_counts
     cdef public object counts
     cdef public object max_count
@@ -945,6 +952,7 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions(self, verbose=False):
         cdef tuple cc, rc
+        self._refined_coarse_reset()
         cc, rc = self.bitmasks._find_collisions(self.collisions,verbose)
         return cc, rc
 
@@ -954,6 +962,7 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions_coarse(self, verbose=False, file_list = None):
         cdef int nc, nm
+        self._refined_coarse_reset()
         nc, nm = self.bitmasks._find_collisions_coarse(self.collisions, verbose, file_list)
         return nc, nm
 
@@ -987,11 +996,26 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions_refined(self, verbose=False):
         cdef np.int32_t nc, nm
+        self._refined_coarse_reset()
         nc, nm = self.bitmasks._find_collisions_refined(self.collisions,verbose)
         return nc, nm
 
     def get_bitmasks(self):
         return self.bitmasks
+
+    cdef void _refined_coarse_reset(self):
+        self._refined_coarse.clear()
+        self._refined_coarse_src = None
+
+    cdef bint _is_refined_coarse(self, np.uint64_t mi1):
+        cdef vector[size_t].iterator it
+        if self._refined_coarse_src is not self.collisions:
+            self._refined_coarse = (
+                <ewah_bool_array *> self.collisions.ewah_refn)[0].toArray()
+            self._refined_coarse_src = self.collisions
+        it = lower_bound(self._refined_coarse.begin(),
+                         self._refined_coarse.end(), <size_t> mi1)
+        return it != self._refined_coarse.end() and dereference(it) == mi1
 
     def iseq_bitmask(self, solf):
         return self.bitmasks._iseq(solf.get_bitmasks())
@@ -1067,6 +1091,7 @@ cdef class ParticleBitmap:
                     read_flag = 0
             pb.finish()
             # Collisions
+            self._refined_coarse_reset()
             irflag = self.collisions._loads(grp["collisions"][...].tobytes())
             if irflag == 0:
                 read_flag = 0
@@ -1637,14 +1662,14 @@ cdef class ParticleBitmapSelector:
     @cython.cdivision(True)
     @cython.initializedcheck(False)
     cdef bint is_refined(self, np.uint64_t mi1):
-        return self.bitmap.collisions._isref(mi1)
+        return self.bitmap._is_refined_coarse(mi1)
 
     @cython.boundscheck(False)
     @cython.wraparound(False)
     @cython.cdivision(True)
     cdef bint is_refined_files(self, np.uint64_t mi1):
         cdef np.uint64_t i
-        if self.bitmap.collisions._isref(mi1):
+        if self.bitmap._is_refined_coarse(mi1):
             # Don't refine if files all selected already
             for i in range(self.nfiles):
                 if self.file_mask_p[i] == 0:
