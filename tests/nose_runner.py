@@ -118,6 +118,16 @@ class NoseTask:
         return f"WILL DO self.name = {self.name}"
 
 
+def _env_bool(name):
+    """True/False for a set env var, None when unset or empty."""
+    value = os.environ.get(name, "").strip().lower()
+    if value in ("1", "true", "yes"):
+        return True
+    if value in ("0", "false", "no"):
+        return False
+    return None
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description="Run the nose answer-test groups in tests/tests.yaml in parallel."
@@ -125,14 +135,15 @@ def parse_args(argv=None):
     parser.add_argument(
         "--groups",
         default=os.environ.get("YT_TEST_GROUPS", ""),
-        help="comma-separated answer_tests keys to run (default: all; "
-        "env fallback YT_TEST_GROUPS)",
+        help="comma-separated answer_tests keys to run (default: all; 'none' runs no "
+        "answer groups; env fallback YT_TEST_GROUPS)",
     )
     parser.add_argument(
         "--unittests",
         action=argparse.BooleanOptionalAction,
-        default=None,
-        help="run other_tests (the unittests job); default is yes unless --groups is given",
+        default=_env_bool("YT_UNITTESTS"),
+        help="run the other_tests jobs (unittests and cookbook) together; default is yes "
+        "unless real groups are named with --groups (env fallback YT_UNITTESTS)",
     )
     parser.add_argument(
         "--store-missing",
@@ -150,12 +161,18 @@ def parse_args(argv=None):
     )
     args = parser.parse_args(argv)
     args.groups = [g.strip() for g in args.groups.split(",") if g.strip()]
+    args.no_answers = False
+    if any(g.lower() == "none" for g in args.groups):
+        if len(args.groups) > 1:
+            parser.error("--groups 'none' must appear alone")
+        args.groups = []
+        args.no_answers = True
     if args.unittests is None:
-        args.unittests = not args.groups
+        args.unittests = args.no_answers or not args.groups
     return args
 
 
-def generate_tasks_input(groups=(), unittests=True):
+def generate_tasks_input(groups=(), unittests=True, no_answers=False):
     pyver = f"py{sys.version_info.major}{sys.version_info.minor}"
     test_dir = ytcfg.get("yt", "test_data_dir")
     answers_dir = os.path.join(test_dir, "answers")
@@ -163,7 +180,9 @@ def generate_tasks_input(groups=(), unittests=True):
         tests = yaml.load(f, Loader=yaml.FullLoader)
 
     all_answer_tests = tests["answer_tests"]
-    if groups:
+    if no_answers:
+        answer_tests = {}
+    elif groups:
         unknown = sorted(set(groups) - set(all_answer_tests))
         if unknown:
             sys.exit(f"unknown answer-test groups: {unknown}")
@@ -222,7 +241,9 @@ if __name__ == "__main__":
     tasks = multiprocessing.JoinableQueue()
     results = multiprocessing.Queue()
 
-    jobs = generate_tasks_input(opts.groups, opts.unittests)
+    jobs = generate_tasks_input(opts.groups, opts.unittests, opts.no_answers)
+    if not jobs:
+        sys.exit("nothing to run (groups=none and unittests off)")
     num_jobs = len(jobs)
     # no point spawning more workers than there are jobs
     num_consumers = min(opts.num_workers, num_jobs)

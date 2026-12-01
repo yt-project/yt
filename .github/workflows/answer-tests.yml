@@ -11,8 +11,12 @@ on:
         description: "Any ref or SHA to test (ignored if pr is set; blank = the ref this was dispatched from)"
         required: false
       groups:
-        description: "Comma-separated answer-test group keys from tests/tests.yaml (blank = all)"
+        description: "Comma-separated answer-test group keys from tests/tests.yaml (blank = all, none = no answer groups)"
         required: false
+      unittests:
+        description: "Run the other_tests jobs (unittests and cookbook). Untick for answer groups only."
+        type: boolean
+        default: true
       store_missing:
         description: "Keep the answers generated for groups that have no store yet (they become the baseline). Off: such groups fail."
         type: boolean
@@ -39,7 +43,13 @@ jobs:
           PR: ${{ inputs.pr }}
           REF: ${{ inputs.ref }}
           ANSWER_GROUPS: ${{ inputs.groups }}
+          UNITTESTS: ${{ inputs.unittests }}
         run: |
+          groups_lc=$(echo "$ANSWER_GROUPS" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          if [ "$groups_lc" = "none" ] && [ "$UNITTESTS" = "false" ]; then
+            echo "::error::nothing to run: groups=none and unittests unticked"
+            exit 1
+          fi
           if [ -n "$PR" ]; then
             sha=$(gh api "repos/${{ github.repository }}/pulls/${PR}" --jq .head.sha)
           elif [ -n "$REF" ]; then
@@ -47,7 +57,7 @@ jobs:
           else
             sha="${{ github.sha }}"
           fi
-          echo "testing ${sha} (pr='${PR}' ref='${REF}' groups='${ANSWER_GROUPS}')"
+          echo "testing ${sha} (pr='${PR}' ref='${REF}' groups='${ANSWER_GROUPS}' unittests='${UNITTESTS}')"
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "groups=${ANSWER_GROUPS}" >> "$GITHUB_OUTPUT"
 
@@ -103,12 +113,13 @@ jobs:
         env:
           YT_TEST_GROUPS: ${{ needs.resolve.outputs.groups }}
           YT_STORE_MISSING: ${{ inputs.store_missing }}
+          YT_UNITTESTS: ${{ inputs.unittests }}
         run: |
           uv run --no-sync yt config set --local yt test_data_dir "${YT_TEST_DATA_DIR:?not exported by the runner}"
           uv run --no-sync yt config set --local yt supp_data_dir "${YT_TEST_DATA_DIR}/supp_data"
           rm -f ./*.xml
           export NUM_WORKERS=$(( $(nproc) > 2 ? $(nproc) - 2 : 1 ))
-          echo "NUM_WORKERS=$NUM_WORKERS groups='${YT_TEST_GROUPS}' store_missing='${YT_STORE_MISSING}'"
+          echo "NUM_WORKERS=$NUM_WORKERS groups='${YT_TEST_GROUPS}' unittests='${YT_UNITTESTS}' store_missing='${YT_STORE_MISSING}'"
           uv run --no-sync python tests/nose_runner.py
 
       - name: Upload xunit results
