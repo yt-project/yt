@@ -235,5 +235,6 @@ other_tests:
      - "--ignore-file=test_fields_pytest\\.py"
      - "--ignore-file=test_perspective_matrix\\.py"
      - "--ignore-file=test_reference_frame_rotation\\.py"
+     - "--ignore-file=test_binary_index\\.py"
   cookbook:
      - 'doc/source/cookbook/tests/test_cookbook.py'
