@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pytest
 from numpy.testing import assert_array_equal, assert_equal
 
 import yt.units.dimensions as dimensions
@@ -151,7 +152,8 @@ def FakeBitmap(
                 f"There are positions for {i + 1} files, but there should be {nfiles}."
             )
         # Refined index
-        mask = reg.masks.sum(axis=1).astype("uint8")
+        reg.find_collisions_coarse()
+        mask = reg._coarse_collision_flags()
         sub_mi1 = np.zeros(max_npart, "uint64")
         sub_mi2 = np.zeros(max_npart, "uint64")
         posgen = yield_fake_decomp(
@@ -169,7 +171,7 @@ def FakeBitmap(
                 i,
                 0,
                 count_threshold=1,
-                mask_threshold=2,
+                mask_threshold=1,
             )
             reg.bitmasks.append(i, coll)
         # Save if file name provided
@@ -192,16 +194,21 @@ def test_bitmap_no_collisions():
         left_edge, right_edge, periodicity, file_hash, nfiles, order1, order2
     )
     # Coarse index
+    files_per_cell = np.zeros(1 << (3 * order1), dtype="int64")
     posgen = yield_fake_decomp("sliced", npart, nfiles, left_edge, right_edge)
     max_npart = 0
     for i, (pos, hsml) in enumerate(posgen):
         reg._coarse_index_data_file(pos, hsml, i)
         max_npart = max(max_npart, pos.shape[0])
         reg._set_coarse_index_data_file(i)
-        assert_equal(reg.count_total(i), np.sum(reg.masks[:, i]))
-    mask = reg.masks.sum(axis=1).astype("uint8")
-    ncoll = np.sum(mask > 1)
+        expected = _expected_coarse_cells(pos, left_edge, right_edge, order1)
+        assert_array_equal(_bitmap_coarse_cells(reg, i), expected)
+        assert_equal(reg.count_total(i), expected.size)
+        files_per_cell[expected.astype("int64")] += 1
+    ncoll = np.sum(files_per_cell > 1)
     nc, nm = reg.find_collisions_coarse()
+    mask = reg._coarse_collision_flags()
+    assert_array_equal(mask.astype(bool), files_per_cell > 1)
     assert_equal(nc, 0, f"{nc} coarse collisions")
     assert_equal(ncoll, nc, f"{ncoll} in mask, {nc} in bitmap")
     # Refined index
@@ -220,7 +227,7 @@ def test_bitmap_no_collisions():
             i,
             0,
             count_threshold=1,
-            mask_threshold=2,
+            mask_threshold=1,
         )
         reg.bitmasks.append(i, coll)
         assert_equal(reg.count_refined(i), 0)
@@ -244,15 +251,20 @@ def test_bitmap_collisions():
     pos = cell_centers(order1 + order2, left_edge, right_edge)
     hsml = None
     # Coarse index
+    files_per_cell = np.zeros(1 << (3 * order1), dtype="int64")
     max_npart = 0
     for i in range(nfiles):
         reg._coarse_index_data_file(pos, hsml, i)
         max_npart = max(max_npart, pos.shape[0])
         reg._set_coarse_index_data_file(i)
-        assert_equal(reg.count_total(i), np.sum(reg.masks[:, i]))
-    mask = reg.masks.sum(axis=1).astype("uint8")
-    ncoll = np.sum(mask > 1)
+        expected = _expected_coarse_cells(pos, left_edge, right_edge, order1)
+        assert_array_equal(_bitmap_coarse_cells(reg, i), expected)
+        assert_equal(reg.count_total(i), expected.size)
+        files_per_cell[expected.astype("int64")] += 1
+    ncoll = np.sum(files_per_cell > 1)
     nc, nm = reg.find_collisions_coarse()
+    mask = reg._coarse_collision_flags()
+    assert_array_equal(mask.astype(bool), files_per_cell > 1)
     assert_equal(ncoll, nc, f"{ncoll} in mask, {nc} in bitmap")
     assert_equal(nc, 2 ** (3 * order1), f"{nc} coarse collisions")
     # Refined index
@@ -269,7 +281,7 @@ def test_bitmap_collisions():
             i,
             0,
             count_threshold=1,
-            mask_threshold=2,
+            mask_threshold=1,
         )
         reg.bitmasks.append(i, coll)
         assert_equal(reg.count_refined(i), ncoll)
@@ -789,3 +801,93 @@ def fake_decomp(
         pickle.dump(pos, fd)
         fd.close()
     return pos
+
+
+def _expected_coarse_cells(pos, left_edge, right_edge, order1):
+    """Coarse Morton indices touched by points, computed independently of
+    ParticleBitmap (bit layout matches encode_morton_64bit: x<<2 | y<<1 | z)."""
+    n = 1 << order1
+    inside = np.all((pos >= left_edge) & (pos < right_edge), axis=1)
+    ijk = np.floor((pos[inside] - left_edge) / (right_edge - left_edge) * n)
+    ijk = np.clip(ijk.astype("int64"), 0, n - 1).astype("uint64")
+    mi = np.zeros(ijk.shape[0], dtype="uint64")
+    for b in range(order1):
+        for axis, shift in ((0, 2), (1, 1), (2, 0)):
+            bit = (ijk[:, axis] >> np.uint64(b)) & np.uint64(1)
+            mi |= bit << np.uint64(3 * b + shift)
+    return np.unique(mi)
+
+
+def _bitmap_coarse_cells(reg, ifile):
+    ncoarse = 1 << (3 * reg.index_order1)
+    arr = np.zeros(ncoarse, dtype="uint8")
+    reg.file_ownership_mask(ifile).get_coarse_array(ncoarse, arr)
+    return np.flatnonzero(arr).astype("uint64")
+
+
+def test_coarse_index_unsorted_duplicates_multiple_calls():
+    # A file is indexed in several calls (one per particle type in real use),
+    # with unsorted and repeated positions; its bitmap must equal the union.
+    rng = np.random.default_rng(42)
+    left_edge, right_edge = np.zeros(3), np.ones(3)
+    order1, nfiles = 4, 3
+    reg = ParticleBitmap(
+        left_edge, right_edge, np.zeros(3, "bool"), 12345, nfiles, order1, 2
+    )
+    expected_counts = np.zeros(1 << (3 * order1), dtype="uint32")
+    for ifile in range(nfiles):
+        pos = rng.random((5000, 3)) * 0.6 + 0.2 * ifile  # overlapping slabs
+        pos = np.concatenate([pos, pos[::7]])  # duplicates
+        rng.shuffle(pos)
+        for part in np.array_split(pos, 3):
+            reg._coarse_index_data_file(part, None, ifile)
+        reg._set_coarse_index_data_file(ifile)
+        reg._set_coarse_index_data_file(ifile)  # repeated finalize is a no-op
+        expected = _expected_coarse_cells(pos, left_edge, right_edge, order1)
+        assert_array_equal(_bitmap_coarse_cells(reg, ifile), expected)
+        expected_counts[expected.astype("int64")] += 1
+    nc, _ = reg.find_collisions_coarse()
+    assert_equal(nc, np.sum(expected_counts > 1))
+    assert_array_equal(reg._coarse_collision_flags().astype(bool), expected_counts > 1)
+
+
+def test_coarse_index_requires_finalize():
+    reg = ParticleBitmap(np.zeros(3), np.ones(3), np.zeros(3, "bool"), 1, 2, 2, 2)
+    pos = np.full((4, 3), 0.5)
+    reg._coarse_index_data_file(pos, None, 0)
+    with pytest.raises(RuntimeError):
+        reg._coarse_index_data_file(pos, None, 1)
+    with pytest.raises(RuntimeError):
+        reg._set_coarse_index_data_file(1)
+    reg._set_coarse_index_data_file(0)
+    reg._coarse_index_data_file(pos, None, 1)
+    reg._set_coarse_index_data_file(1)
+
+
+def test_collisions_with_many_files():
+    # Cells shared by many files (more than 255) must still be flagged; the
+    # old per-cell file count wrapped when cast to uint8.
+    for nfiles in (255, 256, 300):
+        reg = ParticleBitmap(
+            np.zeros(3), np.ones(3), np.zeros(3, "bool"), 1, nfiles, 1, 1
+        )
+        pos = np.full((1, 3), 0.25)
+        for ifile in range(nfiles):
+            reg._coarse_index_data_file(pos, None, ifile)
+            reg._set_coarse_index_data_file(ifile)
+        nc, nm = reg.find_collisions_coarse()
+        assert (nc, nm) == (1, 1)
+        assert reg._coarse_collision_flags().sum() == 1
+
+
+def test_build_state_released():
+    reg = ParticleBitmap(np.zeros(3), np.ones(3), np.zeros(3, "bool"), 1, 2, 2, 2)
+    assert reg.particle_counts is None  # nothing allocated until a build
+    reg._coarse_index_data_file(np.full((4, 3), 0.5), None, 0)
+    assert reg.particle_counts is not None
+    with pytest.raises(RuntimeError):
+        reg._end_build()  # file 0 not finalized
+    reg._set_coarse_index_data_file(0)
+    reg._end_build()
+    assert reg.particle_counts is None
+    assert reg.count_coarse(0) == 1  # bitmaps survive
