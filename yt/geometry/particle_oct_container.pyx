@@ -14,11 +14,14 @@ from ewah_bool_utils.ewah_bool_array cimport (
     bool_array,
     ewah_bool_array,
     ewah_bool_iterator,
+    ewah_map,
     ewah_word_type,
 )
 from libc.math cimport ceil, log2
 from libc.stdlib cimport free, malloc
 from libcpp.map cimport map as cmap
+from libcpp.algorithm cimport lower_bound
+from libcpp.algorithm cimport sort as csort
 from libcpp.vector cimport vector
 
 import numpy as np
@@ -429,6 +432,12 @@ cdef class ParticleBitmap:
     cdef public np.int32_t index_order1
     cdef public np.int32_t index_order2
     cdef public object masks
+    # Sorted coarse indices refined in self.collisions, so that is_refined
+    # lookups are a binary search; EWAH get() scans the compressed bitmap
+    # from its start on every call (up to ~1 ms per call at order 9).
+    # Rebuilt whenever the collisions change (see _refined_coarse_reset).
+    cdef vector[size_t] _refined_coarse
+    cdef object _refined_coarse_src
     cdef public object particle_counts
     cdef public object counts
     cdef public object max_count
@@ -943,6 +952,7 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions(self, verbose=False):
         cdef tuple cc, rc
+        self._refined_coarse_reset()
         cc, rc = self.bitmasks._find_collisions(self.collisions,verbose)
         return cc, rc
 
@@ -952,6 +962,7 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions_coarse(self, verbose=False, file_list = None):
         cdef int nc, nm
+        self._refined_coarse_reset()
         nc, nm = self.bitmasks._find_collisions_coarse(self.collisions, verbose, file_list)
         return nc, nm
 
@@ -985,11 +996,26 @@ cdef class ParticleBitmap:
     @cython.initializedcheck(False)
     def find_collisions_refined(self, verbose=False):
         cdef np.int32_t nc, nm
+        self._refined_coarse_reset()
         nc, nm = self.bitmasks._find_collisions_refined(self.collisions,verbose)
         return nc, nm
 
     def get_bitmasks(self):
         return self.bitmasks
+
+    cdef void _refined_coarse_reset(self):
+        self._refined_coarse.clear()
+        self._refined_coarse_src = None
+
+    cdef bint _is_refined_coarse(self, np.uint64_t mi1):
+        cdef vector[size_t].iterator it
+        if self._refined_coarse_src is not self.collisions:
+            self._refined_coarse = (
+                <ewah_bool_array *> self.collisions.ewah_refn)[0].toArray()
+            self._refined_coarse_src = self.collisions
+        it = lower_bound(self._refined_coarse.begin(),
+                         self._refined_coarse.end(), <size_t> mi1)
+        return it != self._refined_coarse.end() and dereference(it) == mi1
 
     def iseq_bitmask(self, solf):
         return self.bitmasks._iseq(solf.get_bitmasks())
@@ -1065,6 +1091,7 @@ cdef class ParticleBitmap:
                     read_flag = 0
             pb.finish()
             # Collisions
+            self._refined_coarse_reset()
             irflag = self.collisions._loads(grp["collisions"][...].tobytes())
             if irflag == 0:
                 read_flag = 0
@@ -1445,6 +1472,17 @@ cdef class ParticleBitmapSelector:
     cdef SparseUnorderedRefinedBitmask refined_ghosts_list
     cdef BoolArrayColl select_ewah
     cdef BoolArrayColl ghosts_ewah
+    # Without ghost zones (ngz == 0, every caller but identify_data_files),
+    # selected cells are written straight into the compressed output instead
+    # of the dense arrays above, whose size (8**order1) made each selection
+    # cost O(8**order1) however small it was.  The recursion visits cells in
+    # ascending Morton order, which is what EWAH needs; any coarse cell that
+    # arrives out of order is kept aside and merged in at the end.
+    cdef bint sparse
+    cdef BoolArrayCollection sparse_out
+    cdef vector[np.uint64_t] coarse_late
+    cdef vector[np.uint64_t] refined_sel  # (mi1 << 3*order2) | mi2
+    cdef bint refined_unsorted
 
     def __cinit__(self, selector, bitmap, ngz=0):
         cdef int i
@@ -1479,6 +1517,10 @@ cdef class ParticleBitmapSelector:
         self.file_mask_p = np.zeros(bitmap.nfiles, dtype='uint8')
         self.file_mask_g = np.zeros(bitmap.nfiles, dtype='uint8')
 
+        self.sparse = (ngz == 0)
+        self.refined_unsorted = 0
+        if self.sparse:
+            return
         self.refined_select_bool = np.zeros(self.s2, 'uint8')
         self.refined_ghosts_bool = np.zeros(self.s2, 'uint8')
         self.coarse_select_bool = np.zeros(self.s1, 'uint8')
@@ -1496,11 +1538,24 @@ cdef class ParticleBitmapSelector:
         mi1 = ~(<np.uint64_t>0)
         cdef np.float64_t pos[3]
         cdef np.float64_t dds[3]
+        cdef np.float64_t rpos[3]
         cdef np.uint64_t cur_ind[3]
         for i in range(3):
             cur_ind[i] = 0
             pos[i] = self.DLE[i]
             dds[i] = self.DRE[i] - self.DLE[i]
+        if self.sparse:
+            # mm_g stays empty: there are no ghost zones when ngz == 0.
+            for i in range(3):
+                rpos[i] = self.DRE[i] - self.bitmap.dds_mi2[i]/2.0
+            if self.selector.select_bbox_edge(pos, rpos) == 1:
+                self._select_all_coarse(mm_s)
+            else:
+                self.sparse_out = mm_s
+                self.recursive_morton_mask(level, pos, dds, mi1, cur_ind)
+                self._fill_sparse(mm_s)
+                self.sparse_out = None
+            return
         if mm_g is None:
             mm_g = BoolArrayCollection()
         # Uncompressed version
@@ -1509,7 +1564,6 @@ cdef class ParticleBitmapSelector:
         mm_s0 = BoolArrayColl(self.s1, self.s2)
         mm_g0 = BoolArrayColl(self.s1, self.s2)
         # Recurse
-        cdef np.float64_t rpos[3]
         for i in range(3):
             rpos[i] = self.DRE[i] - self.bitmap.dds_mi2[i]/2.0
         sbbox = self.selector.select_bbox_edge(pos, rpos)
@@ -1527,6 +1581,55 @@ cdef class ParticleBitmapSelector:
         # Compress
         mm_s0._compress(mm_s)
         mm_g0._compress(mm_g)
+
+    cdef void _select_all_coarse(self, BoolArrayCollection mm_s):
+        # Every coarse cell, none refined.  Whole words of ones are appended
+        # directly; EWAH stores them as a single run.
+        cdef ewah_bool_array *keys = <ewah_bool_array *> mm_s.ewah_keys
+        cdef np.uint64_t i
+        cdef np.uint64_t nbits = 8 * sizeof(ewah_word_type)
+        if self.s1 % nbits == 0:
+            for i in range(self.s1 // nbits):
+                keys[0].addWord(<ewah_word_type> ~(<ewah_word_type> 0))
+        else:
+            for i in range(self.s1):
+                keys[0].set(i)
+
+    cdef void _fill_sparse(self, BoolArrayCollection mm_s):
+        # Finish mm_s (which must have started empty): merge any coarse cells
+        # that arrived out of order, then write the refined cells in the
+        # ascending order EWAH requires, skipping duplicates.
+        cdef ewah_bool_array *keys = <ewah_bool_array *> mm_s.ewah_keys
+        cdef ewah_bool_array *refn = <ewah_bool_array *> mm_s.ewah_refn
+        cdef ewah_map *coll = <ewah_map *> mm_s.ewah_coll
+        cdef ewah_bool_array *arr = NULL
+        cdef ewah_bool_array late, merged
+        cdef np.uint64_t shift = 3 * self.order2
+        cdef np.uint64_t low = (<np.uint64_t> 1 << shift) - 1
+        cdef np.uint64_t key, mi1, cur_mi1
+        cdef size_t i
+        if self.coarse_late.size() > 0:
+            csort(self.coarse_late.begin(), self.coarse_late.end())
+            for i in range(self.coarse_late.size()):
+                if i == 0 or self.coarse_late[i] != self.coarse_late[i - 1]:
+                    late.set(self.coarse_late[i])
+            keys[0].logicalor(late, merged)
+            keys[0].swap(merged)
+        if self.refined_unsorted:
+            csort(self.refined_sel.begin(), self.refined_sel.end())
+        for i in range(self.refined_sel.size()):
+            key = self.refined_sel[i]
+            if i > 0 and key == self.refined_sel[i - 1]:
+                continue
+            mi1 = key >> shift
+            if arr == NULL or mi1 != cur_mi1:
+                cur_mi1 = mi1
+                refn[0].set(mi1)
+                arr = &coll[0][mi1]
+            arr[0].set(key & low)
+        self.coarse_late.clear()
+        self.refined_sel.clear()
+        self.refined_unsorted = 0
 
     def find_files(self,
                    np.ndarray[np.uint8_t, ndim=1] file_mask_p,
@@ -1559,14 +1662,14 @@ cdef class ParticleBitmapSelector:
     @cython.cdivision(True)
     @cython.initializedcheck(False)
     cdef bint is_refined(self, np.uint64_t mi1):
-        return self.bitmap.collisions._isref(mi1)
+        return self.bitmap._is_refined_coarse(mi1)
 
     @cython.boundscheck(False)
     @cython.wraparound(False)
     @cython.cdivision(True)
     cdef bint is_refined_files(self, np.uint64_t mi1):
         cdef np.uint64_t i
-        if self.bitmap.collisions._isref(mi1):
+        if self.bitmap._is_refined_coarse(mi1):
             # Don't refine if files all selected already
             for i in range(self.nfiles):
                 if self.file_mask_p[i] == 0:
@@ -1581,6 +1684,11 @@ cdef class ParticleBitmapSelector:
     @cython.cdivision(True)
     @cython.initializedcheck(False)
     cdef void add_coarse(self, np.uint64_t mi1, int bbox = 2):
+        if self.sparse:
+            # set() refuses (returns false) anything not past the last bit.
+            if not (<ewah_bool_array *> self.sparse_out.ewah_keys)[0].set(mi1):
+                self.coarse_late.push_back(mi1)
+            return
         self.coarse_select_bool[mi1] = 1
         # Neighbors
         if (self.ngz > 0) and (bbox == 2):
@@ -1609,6 +1717,13 @@ cdef class ParticleBitmapSelector:
     @cython.cdivision(True)
     @cython.initializedcheck(False)
     cdef int add_refined(self, np.uint64_t mi1, np.uint64_t mi2, int bbox = 2) except -1:
+        cdef np.uint64_t key
+        if self.sparse:
+            key = (mi1 << (3 * self.order2)) | mi2
+            if self.refined_sel.size() > 0 and key <= self.refined_sel.back():
+                self.refined_unsorted = 1
+            self.refined_sel.push_back(key)
+            return 0
         self.refined_select_bool[mi2] = 1
         # Neighbors
         if (self.ngz > 0) and (bbox == 2):
@@ -1764,6 +1879,8 @@ cdef class ParticleBitmapSelector:
     @cython.initializedcheck(False)
     cdef void push_refined_bool(self, np.uint64_t mi1):
         cdef np.uint64_t mi2
+        if self.sparse:
+            return
         self.select_ewah._set_refined_array_ptr(mi1, &self.refined_select_bool[0])
         for mi2 in range(self.s2):
             self.refined_select_bool[mi2] = 0
