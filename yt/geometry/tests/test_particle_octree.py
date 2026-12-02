@@ -399,6 +399,40 @@ def test_bitmap_select():
                     assert_array_equal(gf, gf_ans, f"selector {i}, ghost file array")
 
 
+def test_identify_files_matches_identify_file_masks():
+    # identify_files must select exactly the files identify_file_masks does.
+    # The "sliced" decomposition with a buffer makes neighbouring files
+    # overlap, so coarse cells are shared and some are refined.
+    np.random.seed(0x4D3D3D3)
+    nfiles = 8
+    left_edge = np.array([0.0, 0.0, 0.0])
+    right_edge = np.array([1.0, 1.0, 1.0])
+    for periodic in [False, True]:
+        reg = FakeBitmap(
+            4096,
+            nfiles,
+            3,
+            2,
+            left_edge=left_edge,
+            right_edge=right_edge,
+            periodicity=np.array([periodic] * 3),
+            buff=0.1,
+        )
+        reg.find_collisions(verbose=False)
+        fr = FakeBoxRegion(nfiles, left_edge, right_edge)
+        fr.ds.periodicity = (periodic, periodic, periodic)
+        for _ in range(50):
+            width = 0.02 + np.random.random() * 0.5
+            center = np.random.random(3)
+            if not periodic:
+                # Keep the box inside a non-periodic domain.
+                center = width / 2 + center * (1 - width)
+            fr.set_edges(center, width)
+            selector = RegionSelector(fr)
+            expected = reg.identify_file_masks(selector)[0]
+            assert_array_equal(reg.identify_files(selector), expected)
+
+
 def cell_centers(order, left_edge, right_edge):
     ndim = left_edge.size
     ncells = 2**order
