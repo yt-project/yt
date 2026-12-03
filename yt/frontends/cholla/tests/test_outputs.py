@@ -82,6 +82,14 @@ _fields_chollasimple = (
 @requires_ds(ChollaSimple)
 def test_cholla_data():
     ds = data_dir_load(ChollaSimple)
+
+    # https://github.com/yt-project/yt/pull/5155 stopped calculating temperature when
+    # there is no mu attribute. previous behavior calculated temperature using mu=1.0 .
+    # because field eval is lazy, we can just set ds.mu = 1.0 here and get back the old
+    # behavior: when ready we can remove this and bump the answers (presumably just
+    # removing the temperature field from the answer group)
+    ds.mu = 1.0
+
     assert_equal(str(ds), "0.h5")
     for test in small_patch_amr(
         ds, _fields_chollasimple, input_center="c", input_weight="ones"
