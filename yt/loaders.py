@@ -24,6 +24,7 @@ from yt._maintenance.deprecation import (
 from yt._typing import AnyFieldKey, AxisOrder, FieldKey
 from yt.data_objects.static_output import Dataset
 from yt.funcs import levenshtein_distance
+from yt.geometry.coordinates.coordinate_handler import _validate_axis_order
 from yt.sample_data.api import lookup_on_disk_data
 from yt.utilities.decompose import decompose_array, get_psize
 from yt.utilities.exceptions import (
@@ -316,6 +317,7 @@ def load_uniform_grid(
     from yt.frontends.stream.misc import _validate_cell_widths
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
+    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.array(domain_dimensions)
     if bbox is None:
         bbox = np.array([[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]], "float64")
@@ -577,6 +579,7 @@ def load_amr_grids(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
+    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.array(domain_dimensions)
     ngrids = len(grid_data)
     if bbox is None:
@@ -783,6 +786,7 @@ def load_particles(
     )
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
+    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.ones(3, "int32")
     nprocs = 1
 
@@ -967,6 +971,7 @@ def load_hexahedral_mesh(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
+    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.ones(3, "int32") * 2
     nprocs = 1
     if bbox is None:
@@ -1363,6 +1368,7 @@ def load_unstructured_mesh(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
+    _validate_axis_order(geometry, axis_order)
     dimensionality = coordinates.shape[1]
     domain_dimensions = np.ones(3, "int32") * 2
     nprocs = 1
