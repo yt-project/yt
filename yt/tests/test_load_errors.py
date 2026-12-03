@@ -3,8 +3,20 @@ import re
 import pytest
 
 from yt.data_objects.static_output import Dataset
+from yt.geometry.coordinates.coordinate_handler import (
+    _AXIS_NAMES,
+    _validate_axis_order,
+)
 from yt.geometry.grid_geometry_handler import GridIndex
-from yt.loaders import load, load_simulation
+from yt.loaders import (
+    load,
+    load_amr_grids,
+    load_hexahedral_mesh,
+    load_particles,
+    load_simulation,
+    load_uniform_grid,
+    load_unstructured_mesh,
+)
 from yt.utilities.exceptions import (
     YTAmbiguousDataType,
     YTSimulationNotIdentified,
@@ -299,3 +311,41 @@ def test_single_valid_with_missing_requirements(tmp_path):
         ),
     ):
         load(tmp_path)
+
+
+@pytest.mark.parametrize("geometry", _AXIS_NAMES)
+def test_validate_axis_order(geometry):
+    """Checks the axis name rules for each geometry without loading a dataset.
+
+    A reordering of the geometry's axis must be accepted, while a repeated
+    or invalid axis name raises a ValueError.
+    """
+    axes = _AXIS_NAMES[geometry]
+    _validate_axis_order(geometry, axes[::-1])  # reversed order is valid
+
+    unknown_axis = "test"
+    for invalid in [(axes[0], axes[0], axes[1]), (unknown_axis, axes[1], axes[2])]:
+        with pytest.raises(ValueError, match="Invalid axis_order"):
+            _validate_axis_order(geometry, invalid)
+
+
+@pytest.mark.parametrize(
+    "loader, args",
+    [
+        (load_uniform_grid, (None, (8, 8, 8))),
+        (load_amr_grids, (None, (8, 8, 8))),
+        (load_particles, (None,)),
+        (load_hexahedral_mesh, (None, None, None)),
+        (load_unstructured_mesh, (None, None)),
+    ],
+)
+def test_loaders_check_axis_order_first(loader, args):
+    """Checks that loaders reject invalid axis names before processing any data."""
+    with pytest.raises(ValueError, match="Invalid axis_order"):
+        loader(*args, axis_order=("test", "z", "y"))
+
+
+def test_load_unknown_geometry_with_axis_order():
+    """Checks that an unknown geometry raises when validating axis names."""
+    with pytest.raises(ValueError, match="Unknown geometry"):
+        load_uniform_grid(None, (8, 8, 8), geometry="test", axis_order=("x", "y", "z"))
