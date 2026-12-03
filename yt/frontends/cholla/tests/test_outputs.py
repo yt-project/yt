@@ -5,6 +5,7 @@ from yt.frontends.cholla.api import ChollaDataset
 from yt.testing import requires_file, requires_module
 from yt.utilities.answer_testing.framework import (
     data_dir_load,
+    data_dir_load_v2,
     requires_ds,
     small_patch_amr,
 )
@@ -81,7 +82,7 @@ _fields_chollasimple = (
 @requires_module("h5py")
 @requires_ds(ChollaSimple)
 def test_cholla_data():
-    ds = data_dir_load(ChollaSimple)
+    ds = data_dir_load_v2(ChollaSimple)  # use _v2 to avoid building the index
 
     # https://github.com/yt-project/yt/pull/5155 stopped calculating temperature when
     # there is no mu attribute. previous behavior calculated temperature using mu=1.0 .
@@ -89,6 +90,7 @@ def test_cholla_data():
     # behavior: when ready we can remove this and bump the answers (presumably just
     # removing the temperature field from the answer group)
     ds.mu = 1.0
+    ds.index
 
     assert_equal(str(ds), "0.h5")
     for test in small_patch_amr(
