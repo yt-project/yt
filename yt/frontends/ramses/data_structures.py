@@ -690,7 +690,7 @@ class RAMSESIndex(OctreeIndex):
 
             # In case of MPI parallelism, we need to keep the intersection
             # of all domains across all ranks
-            comm = communication_system.communicators[-2]
+            comm = communication_system.communicators[-1]
             if comm.size > 1:
                 idomains = {dom.domain_id for dom in domains}
                 idomains = comm.comm.allreduce(set(idomains), op=lambda a, b: a & b)
