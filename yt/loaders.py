@@ -188,7 +188,8 @@ def load_simulation(fn, simulation_type, find_outputs=False):
 def _sanitize_axis_order_args(
     geometry: str | tuple[str, AxisOrder], axis_order: AxisOrder | None
 ) -> tuple[str, AxisOrder | None]:
-    # this entire function should be removed at the end of its deprecation cycle
+    # the tuple handling should be removed at the end of its deprecation cycle,
+    # but the axis_order validation must remain
     geometry_str: str
     if isinstance(geometry, tuple):
         issue_deprecation_warning(
@@ -199,6 +200,7 @@ def _sanitize_axis_order_args(
         geometry_str, axis_order = geometry
     else:
         geometry_str = geometry
+    _validate_axis_order(geometry_str, axis_order)
     return geometry_str, axis_order
 
 
@@ -317,7 +319,6 @@ def load_uniform_grid(
     from yt.frontends.stream.misc import _validate_cell_widths
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
-    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.array(domain_dimensions)
     if bbox is None:
         bbox = np.array([[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]], "float64")
@@ -579,7 +580,6 @@ def load_amr_grids(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
-    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.array(domain_dimensions)
     ngrids = len(grid_data)
     if bbox is None:
@@ -786,7 +786,7 @@ def load_particles(
     )
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
-    _validate_axis_order(geometry, axis_order)
+    geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
     domain_dimensions = np.ones(3, "int32")
     nprocs = 1
 
@@ -971,7 +971,6 @@ def load_hexahedral_mesh(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
-    _validate_axis_order(geometry, axis_order)
     domain_dimensions = np.ones(3, "int32") * 2
     nprocs = 1
     if bbox is None:
@@ -1368,7 +1367,6 @@ def load_unstructured_mesh(
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
     geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
-    _validate_axis_order(geometry, axis_order)
     dimensionality = coordinates.shape[1]
     domain_dimensions = np.ones(3, "int32") * 2
     nprocs = 1
