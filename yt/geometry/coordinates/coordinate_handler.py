@@ -8,6 +8,7 @@ import numpy as np
 
 from yt._typing import AxisOrder
 from yt.funcs import fix_unitary, is_sequence, parse_center_array, validate_width_tuple
+from yt.geometry.geometry_enum import Geometry
 from yt.units.yt_array import YTArray, YTQuantity
 from yt.utilities.exceptions import YTCoordinateNotImplemented, YTInvalidWidthError
 
@@ -130,11 +131,39 @@ def validate_sequence_width(width, ds, unit=None):
             )
 
 
+_AXIS_NAMES: dict[str, AxisOrder] = {
+    Geometry.CARTESIAN: ("x", "y", "z"),
+    Geometry.CYLINDRICAL: ("r", "z", "theta"),
+    Geometry.POLAR: ("r", "theta", "z"),
+    Geometry.SPHERICAL: ("r", "theta", "phi"),
+    Geometry.GEOGRAPHIC: ("latitude", "longitude", "altitude"),
+    Geometry.INTERNAL_GEOGRAPHIC: ("latitude", "longitude", "depth"),
+    Geometry.SPECTRAL_CUBE: ("x", "y", "z"),
+}
+
+
+def _validate_axis_order(geometry: str, axis_order: AxisOrder | None) -> None:
+    if axis_order is None:
+        return
+
+    if geometry not in _AXIS_NAMES:
+        raise ValueError(
+            f"Unknown {geometry=}. Expected one of {[str(g) for g in Geometry]}."
+        )
+
+    expected = _AXIS_NAMES[geometry]
+    if len(axis_order) != len(expected) or set(axis_order) != set(expected):
+        raise ValueError(
+            f"Invalid {axis_order=} for the {geometry} geometry. Expected {expected}."
+        )
+
+
 class CoordinateHandler(abc.ABC):
     name: str
     _default_axis_order: AxisOrder
 
     def __init__(self, ds, ordering: AxisOrder | None = None):
+        _validate_axis_order(self.name, ordering)
         self.ds = weakref.proxy(ds)
         if ordering is not None:
             self.axis_order = ordering
