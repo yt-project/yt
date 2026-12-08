@@ -390,6 +390,10 @@ class ParticleIndex(Index):
                     ptypes = [None] * nfiles
                 elif hasattr(self.regions, "identify_files_by_ptype"):
                     # This is not currently implemented, so will not hit yet.
+                    # To implement it, it should return standard dfi and
+                    # ptypes[i] is an iterable of the particle type names worth
+                    # reading from that file.  Or, `None` for all the types.
+                    # For SPH types, this includes files with kernel overlap.
                     dfi, ptypes = self.regions.identify_files_by_ptype(
                         dobj.selector, dobj
                     )
