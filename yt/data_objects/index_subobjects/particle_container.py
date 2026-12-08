@@ -23,10 +23,22 @@ class ParticleContainer(YTSelectionContainer):
     _spatial = False
     _type_name = "particle_container"
     _skip_add = True
-    _con_args = ("base_region", "base_selector", "data_files", "overlap_files")
+    _con_args = (
+        "base_region",
+        "base_selector",
+        "data_files",
+        "overlap_files",
+        "ptypes",
+    )
 
     def __init__(
-        self, base_region, base_selector, data_files, overlap_files=None, domain_id=-1
+        self,
+        base_region,
+        base_selector,
+        data_files,
+        overlap_files=None,
+        ptypes=None,
+        domain_id=-1,
     ):
         if overlap_files is None:
             overlap_files = []
@@ -49,6 +61,10 @@ class ParticleContainer(YTSelectionContainer):
             self._octree = base_region._octree
         # To ensure there are not domains if global octree not used
         self.domain_id = -1
+        # ptypes set to None means all of them.  This is the safer option, as
+        # it can be used in cases where we do not distinguish between particle
+        # types per file.
+        self.ptypes = ptypes
 
     def __reduce__(self):
         # we need to override the __reduce__ from data_containers as this method is not
@@ -77,12 +93,14 @@ class ParticleContainer(YTSelectionContainer):
 
     def retrieve_ghost_zones(self, ngz, coarse_ghosts=False):
         gz_oct = self.octree.retrieve_ghost_zones(ngz, coarse_ghosts=coarse_ghosts)
+        # Note that we override ptypes here to be the more inclusive option.
         gz = ParticleContainer(
             gz_oct.base_region,
             gz_oct.base_selector,
             gz_oct.data_files,
             overlap_files=gz_oct.overlap_files,
             selector_mask=gz_oct.selector_mask,
+            ptypes=None,
             domain_id=gz_oct.domain_id,
         )
         gz._octree = gz_oct

@@ -387,11 +387,21 @@ class ParticleIndex(Index):
                 if getattr(dobj.selector, "is_all_data", False):
                     nfiles = self.regions.nfiles
                     dfi = np.arange(nfiles)
+                    ptypes = [None] * nfiles
+                elif hasattr(self.regions, "identify_files_by_ptype"):
+                    # This is not currently implemented, so will not hit yet.
+                    dfi, ptypes = self.regions.identify_files_by_ptype(
+                        dobj.selector, dobj
+                    )
+                    nfiles = len(dfi)
                 else:
                     # Only the selected file indices are needed here; the
                     # per-file masks from identify_file_masks were discarded.
                     dfi = self.regions.identify_files(dobj.selector)
                     nfiles = len(dfi)
+                    # We need to stub out the ptypes for this.  "None" is
+                    # shorthand for everything.
+                    ptypes = [None] * nfiles
                 dobj._chunk_info = [None for _ in range(nfiles)]
 
                 # The following was moved here from ParticleContainer in order
@@ -411,6 +421,7 @@ class ParticleIndex(Index):
                         base_region,
                         base_selector,
                         [self.data_files[dfi[i]]],
+                        ptypes=ptypes[i],
                         domain_id=domain_id,
                     )
                 # NOTE: One fun thing about the way IO works is that it
