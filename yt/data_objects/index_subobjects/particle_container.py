@@ -84,12 +84,15 @@ class ParticleContainer(YTSelectionContainer):
     def _expand_data_files(self):
         old_data_files = self.data_files
         old_overlap_files = self.overlap_files
+        old_ptypes = self.ptypes
         self.data_files = list(set(self.data_files + self.overlap_files))
         self.data_files.sort()
         self.overlap_files = []
+        self.ptypes = None
         yield self
         self.data_files = old_data_files
         self.overlap_files = old_overlap_files
+        self.ptypes = old_ptypes
 
     def retrieve_ghost_zones(self, ngz, coarse_ghosts=False):
         gz_oct = self.octree.retrieve_ghost_zones(ngz, coarse_ghosts=coarse_ghosts)
