@@ -12,7 +12,9 @@ from yt.geometry.geometry_handler import Index, YTDataChunk
 from yt.geometry.selection_routines import bbox_edge_capsule
 from yt.utilities.lib.fnv_hash import fnv_hash
 from yt.utilities.logger import ytLogger as mylog
-from yt.utilities.parallel_tools.parallel_analysis_interface import parallel_objects
+from yt.utilities.parallel_tools.parallel_analysis_interface import (
+    parallel_objects, parallel_root_only
+)
 
 
 def validate_index_order(index_order):
@@ -160,30 +162,42 @@ class ParticleIndex(Index):
 
         # Load serialized index from file if provided.
         fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ysi"
-        try:
-            with open(fname, "rb") as f:
-                contents = f.read()
+
+        @parallel_root_only
+        def _store_bitmap_file(_fname):
+            wdir = os.path.dirname(_fname)
+            if os.access(wdir, os.W_OK):
+                try:
+                    contents = self.regions.to_bytes(str(self.ds._file_hash))
+                    with open(_fname, "wb") as f:
+                        f.write(contents)
+                except OSError:
+                    pass
+
+        def _load_bitmap_file(_fname):
+            contents = None
+            if self.comm.rank == 0:
+                try:
+                    with open(_fname, "rb") as f:
+                        contents = f.read()
+                except OSError:
+                    pass
+            return self.comm.mpi_bcast(contents)
+
+        contents = _load_bitmap_file(fname)
+        reg = None
+        if contents is not None:
             reg = YTSpatialIndex.from_bytes(
                 contents, str(self.ds._file_hash), len(self.data_files)
             )
-            if reg is None:
-                raise OSError
-            else:
-                self.regions = reg
-        except OSError:
+        if reg is not None:
+            self.regions = reg
+        else:
             self.regions = YTSpatialIndex(
                 ds.domain_left_edge, ds.domain_right_edge, ds.periodicity
             )
             self._initialize_bitmap_index()
-            wdir = os.path.dirname(fname)
-            if os.access(wdir, os.W_OK):
-                # pass if writing the file fails
-                try:
-                    contents = self.regions.to_bytes(str(self.ds._file_hash))
-                    with open(fname, "wb") as f:
-                        f.write(contents)
-                except OSError:
-                    pass
+            _store_bitmap_file(fname)
 
         self._initialize_frontend_specific()
 
@@ -200,8 +214,12 @@ class ParticleIndex(Index):
                 else:
                     hsml = None
                 self.regions.add(data_file.file_id, ptype, pos, hsml)
-        # TODO: We need to still merge after the parallel_objects if we're in
-        # parallel
+        self.regions = self.comm.par_combine(
+            self.regions,
+            combine=lambda a, b: (a.merge(b), a)[1],
+            encode=lambda a: a.to_partial_bytes(),
+            decode=YTSpatialIndex.from_partial_bytes,
+        )
         self.regions.finalize()
 
     def _detect_output_fields(self):
