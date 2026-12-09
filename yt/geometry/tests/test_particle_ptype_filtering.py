@@ -1,9 +1,9 @@
 """Per-particle-type file filtering in particle IO.
 
-An index may implement ``identify_files_by_ptype(selector, dobj)``, returning
-the selected file indices and, for each file, the set of particle types worth
-reading there (or ``None`` for all of them). The IO then skips (file, ptype)
-pairs that are not allowed. Indexes without the method (EWAH) are unaffected.
+The spatial index's ``select_callback(callback, selector).chunk_types()``
+returns, for each selected file, the set of particle types worth reading there
+(``None`` means all of them). The IO then skips (file, ptype) pairs that are
+not allowed.
 """
 
 import contextlib
@@ -14,17 +14,33 @@ import numpy as np
 from numpy.testing import assert_array_equal, assert_equal
 
 from yt.data_objects.index_subobjects.particle_container import ParticleContainer
+from yt.geometry.selection_routines import bbox_edge_capsule
 from yt.loaders import load, load_particles
 from yt.testing import requires_file, requires_module
 
 snap_33 = "snapshot_033/snap_033.0.hdf5"
 
 
-class PtypeRegions:
-    """Wraps an index's regions object and adds identify_files_by_ptype.
+def selected_files(ds, selector):
+    """File indices the spatial index selects for ``selector``."""
+    selection = ds.index.regions.select_callback(bbox_edge_capsule, selector)
+    return sorted(selection.chunk_types())
 
-    ``sets`` maps a file index to the allowed particle types for that file;
-    files not in it get ``None`` (all types).
+
+class _FixedSelection:
+    def __init__(self, chunk_types):
+        self._chunk_types = chunk_types
+
+    def chunk_types(self):
+        return dict(self._chunk_types)
+
+
+class PtypeRegions:
+    """Wraps an index's regions object and overrides the per-file ptypes.
+
+    The selected files are whatever the real index selects. ``sets`` maps a
+    file index to the allowed particle types for that file; selected files
+    not in it get ``None`` (all types).
     """
 
     def __init__(self, regions, sets):
@@ -34,9 +50,9 @@ class PtypeRegions:
     def __getattr__(self, name):
         return getattr(self._regions, name)
 
-    def identify_files_by_ptype(self, selector, dobj=None):
-        dfi = np.asarray(self._regions.identify_files(selector))
-        return dfi, [self._sets.get(int(i)) for i in dfi]
+    def select_callback(self, callback, selector, *args, **kwargs):
+        real = self._regions.select_callback(callback, selector, *args, **kwargs)
+        return _FixedSelection({i: self._sets.get(int(i)) for i in real.chunk_types()})
 
 
 @contextlib.contextmanager
@@ -136,9 +152,36 @@ def test_containers_get_ptypes():
         sp = ds.sphere([0.5, 0.5, 0.5], 0.25)
         ds.index._identify_base_chunk(sp)
         assert_equal([c.ptypes for c in sp._chunk_info], [{"star"}])
+    # without the override, the real index reports both types (they are
+    # spread uniformly through the box)
     sp = ds.sphere([0.5, 0.5, 0.5], 0.25)
     ds.index._identify_base_chunk(sp)
-    assert all(c.ptypes is None for c in sp._chunk_info)
+    assert_equal([set(c.ptypes) for c in sp._chunk_info], [{"dm", "star"}])
+
+
+def test_index_excludes_absent_ptype():
+    # stars only in one corner: a sphere away from them should not read stars
+    rng = np.random.default_rng(0x5EED)
+    n = 1000
+    data = {}
+    for ptype, lo, hi in (("dm", 0.0, 1.0), ("star", 0.0, 0.2)):
+        for ax in "xyz":
+            data[ptype, f"particle_position_{ax}"] = rng.uniform(lo, hi, n)
+        data[ptype, "particle_mass"] = rng.random(n)
+    ds = load_particles(
+        data, bbox=np.array([[0.0, 1.0]] * 3), periodicity=(False, False, False)
+    )
+    sp = ds.sphere([0.75, 0.75, 0.75], 0.1)
+    ds.index._identify_base_chunk(sp)
+    assert_equal([set(c.ptypes) for c in sp._chunk_info], [{"dm"}])
+    with record_reads(ds) as reads:
+        sp = ds.sphere([0.75, 0.75, 0.75], 0.1)
+        dm = sp["dm", "particle_mass"]
+        star = sp["star", "particle_mass"]
+    assert dm.size > 0
+    assert_equal(star.size, 0)
+    assert reads
+    assert all(ptype == "dm" for _, ptype in reads)
 
 
 def test_container_reduce_keeps_ptypes():
@@ -171,7 +214,7 @@ def test_multi_file_filtering(tmp_path):
         return {f: np.sort(sp[f].d) for f in fields}
 
     stock = read()
-    dfi = ds.index.regions.identify_files(ds.sphere(c, R).selector)
+    dfi = selected_files(ds, ds.sphere(c, R).selector)
     assert len(dfi) > 1
 
     with ptype_regions(ds, {}):

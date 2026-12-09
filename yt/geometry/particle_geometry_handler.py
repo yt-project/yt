@@ -227,7 +227,7 @@ class ParticleIndex(Index):
                 dobj._chunk_info = [dobj]
             else:
                 if getattr(dobj.selector, "is_all_data", False):
-                    nfiles = self.regions.nfiles
+                    nfiles = len(self.data_files)
                     dfi = np.arange(nfiles)
                     ptypes = [None] * nfiles
                 elif hasattr(self.regions, "select_callback"):
