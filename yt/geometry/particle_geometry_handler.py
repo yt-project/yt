@@ -327,10 +327,11 @@ class ParticleIndex(Index):
             with open(pfile.filename, "rb") as fh:
                 # read in first and last 1 MB of data
                 data = fh.read(size)
+                ret.extend(data)
                 fh.seek(-size, os.SEEK_END)
                 data = fh.read(size)
                 ret.extend(data)
-            return fnv_hash(ret)
+        return fnv_hash(ret)
 
     def _initialize_frontend_specific(self):
         """This is for frontend-specific initialization code
