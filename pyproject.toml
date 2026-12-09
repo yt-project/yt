@@ -568,6 +568,9 @@ constraint-dependencies = [
 ]
 index-strategy = "unsafe-best-match"
 exclude-newer-package.certifi = false
+# first-party: released alongside yt, so the 7-day cooldown on the PyPI index
+# below only delays picking up new releases
+exclude-newer-package.yt-spatial-index = false
 
 [[tool.uv.index]]
 # explicitly configure PyPI as the first index to look up instead of the default
