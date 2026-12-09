@@ -1,6 +1,3 @@
-# distutils: language = c++
-# distutils: extra_compile_args = CPP14_FLAG
-# distutils: include_dirs = LIB_DIR
 """
 Oct container tuned for Particles
 
@@ -25,8 +22,6 @@ from .oct_container cimport (
 )
 from .oct_visitors cimport cind
 
-_bitmask_version = np.uint64(5)
-cdef np.uint64_t ONEBIT=1
 cdef np.uint64_t FLAG = ~(<np.uint64_t>0)
 
 

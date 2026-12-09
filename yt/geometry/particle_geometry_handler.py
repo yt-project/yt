@@ -7,30 +7,15 @@ import numpy as np
 from yt_spatial_index import Index as YTSpatialIndex
 
 from yt.data_objects.index_subobjects.particle_container import ParticleContainer
-from yt.funcs import get_pbar, is_sequence, only_on_root
+from yt.funcs import get_pbar, only_on_root
 from yt.geometry.geometry_handler import Index, YTDataChunk
 from yt.geometry.selection_routines import bbox_edge_capsule
 from yt.utilities.lib.fnv_hash import fnv_hash
 from yt.utilities.logger import ytLogger as mylog
 from yt.utilities.parallel_tools.parallel_analysis_interface import (
-    parallel_objects, parallel_root_only
+    parallel_objects,
+    parallel_root_only,
 )
-
-
-def validate_index_order(index_order):
-    if index_order is None:
-        index_order = (6, 2)
-    elif not is_sequence(index_order):
-        index_order = (int(index_order), 1)
-    else:
-        if len(index_order) != 2:
-            raise RuntimeError(
-                f"Tried to load a dataset with index_order={index_order}, but "
-                "index_order\nmust be an integer or a two-element tuple of "
-                "integers."
-            )
-        index_order = tuple(int(o) for o in index_order)
-    return index_order
 
 
 class ParticleIndex(Index):
@@ -257,8 +242,8 @@ class ParticleIndex(Index):
                     nfiles = len(self.data_files)
                     dfi = np.arange(nfiles)
                     ptypes = [None] * nfiles
-                elif hasattr(self.regions, "select_callback"):
-                    # This works with the YTSpatialIndex setup.
+                else:
+                    # This is our primary interface to YTSpatialIndex.
                     selection = self.regions.select_callback(
                         bbox_edge_capsule,
                         dobj.selector,
@@ -266,14 +251,6 @@ class ParticleIndex(Index):
                     dfi = list(selection.keys())
                     ptypes = list(selection.values())
                     nfiles = len(dfi)
-                else:
-                    # Only the selected file indices are needed here; the
-                    # per-file masks from identify_file_masks were discarded.
-                    dfi = self.regions.identify_files(dobj.selector)
-                    nfiles = len(dfi)
-                    # We need to stub out the ptypes for this.  "None" is
-                    # shorthand for everything.
-                    ptypes = [None] * nfiles
                 dobj._chunk_info = [None for _ in range(nfiles)]
 
                 # The following was moved here from ParticleContainer in order
