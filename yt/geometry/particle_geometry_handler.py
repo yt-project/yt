@@ -14,6 +14,9 @@ from yt.geometry.particle_oct_container import ParticleBitmap
 from yt.utilities.lib.fnv_hash import fnv_hash
 from yt.utilities.logger import ytLogger as mylog
 from yt.utilities.parallel_tools.parallel_analysis_interface import parallel_objects
+from yt.geometry.selection_routines import bbox_edge_capsule
+
+from yt_spatial_index import Index as YTSpatialIndex
 
 
 def validate_index_order(index_order):
@@ -30,36 +33,6 @@ def validate_index_order(index_order):
             )
         index_order = tuple(int(o) for o in index_order)
     return index_order
-
-
-class ParticleIndexInfo:
-    def __init__(self, order1, order2, filename, mutable_index):
-        self._order1 = order1
-        self._order2 = order2
-        self._order2_orig = order2
-        self.filename = filename
-        self.mutable_index = mutable_index
-        self._is_loaded = False
-
-    @property
-    def order1(self):
-        return self._order1
-
-    @property
-    def order2(self):
-        return self._order2
-
-    @order2.setter
-    def order2(self, value):
-        if value == self._order2:
-            # do nothing if nothing changes
-            return
-        mylog.debug("Updating index_order2 from %s to %s", self._order2, value)
-        self._order2 = value
-
-    @property
-    def order2_orig(self):
-        return self._order2_orig
 
 
 class ParticleIndex(Index):
@@ -188,19 +161,9 @@ class ParticleIndex(Index):
 
         # use a trivial morton index for datasets containing a single chunk
         if len(self.data_files) == 1:
-            order1 = 1
-            order2 = 1
             mutable_index = False
         else:
             mutable_index = ds.index_order is None
-            index_order = validate_index_order(ds.index_order)
-            order1 = index_order[0]
-            order2 = index_order[1]
-
-        if order1 == 1 and order2 == 1:
-            dont_cache = True
-        else:
-            dont_cache = False
 
         if not hasattr(self.ds, "_file_hash"):
             self.ds._file_hash = self._generate_hash()
@@ -208,60 +171,14 @@ class ParticleIndex(Index):
         # Load Morton index from file if provided
         fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ewah"
 
-        self.pii = ParticleIndexInfo(order1, order2, fname, mutable_index)
+        self.regions = YTSpatialIndex(ds.domain_left_edge,
+                                      ds.domain_right_edge,
+                                      ds.periodicity)
 
-        self.regions = ParticleBitmap(
-            ds.domain_left_edge,
-            ds.domain_right_edge,
-            ds.periodicity,
-            self.ds._file_hash,
-            len(self.data_files),
-            index_order1=self.pii.order1,
-            index_order2=self.pii.order2_orig,
-        )
+        self._initialize_bitmap_index()
+        self._initialize_frontend_specific()
 
-        dont_load = dont_cache and not hasattr(ds, "index_filename")
-        try:
-            if dont_load:
-                raise OSError
-            rflag, max_hsml = self.regions.load_bitmasks(fname)
-            if max_hsml > 0.0 and self.pii.mutable_index:
-                self._order2_update(max_hsml)
-            rflag = self.regions.check_bitmasks()
-            self._initialize_frontend_specific()
-            if rflag == 0:
-                raise OSError
-            self.pii._is_loaded = True
-        except (OSError, struct.error):
-            self.regions.reset_bitmasks()
-            max_hsml = self._initialize_coarse_index()
-            self._initialize_refined_index()
-            wdir = os.path.dirname(fname)
-            if not dont_cache and os.access(wdir, os.W_OK):
-                # Sometimes os mis-reports whether a directory is writable,
-                # So pass if writing the bitmask file fails.
-                try:
-                    self.regions.save_bitmasks(fname, max_hsml)
-                except OSError:
-                    pass
-            rflag = self.regions.check_bitmasks()
-
-        self.ds.index_order = (self.pii.order1, self.pii.order2)
-
-    def _order2_update(self, max_hsml):
-        # By passing this in, we only allow index_order2 to be increased by
-        # two at most, never increased.  One place this becomes particularly
-        # useful is in the case of an extremely small section of gas
-        # particles embedded in a much much larger domain.  The max
-        # smoothing length will be quite small, so based on the larger
-        # domain, it will correspond to a very very high index order, which
-        # is a large amount of memory!  Having multiple indexes, one for
-        # each particle type, would fix this.
-        new_order2 = self.regions.update_mi2(max_hsml, self.pii.order2 + 2)
-        self.pii.order2 = new_order2
-
-    def _initialize_coarse_index(self):
-        max_hsml = 0.0
+    def _initialize_bitmap_index(self):
         pb = get_pbar("Initializing coarse index ", len(self.data_files))
         for i, data_file in parallel_objects(enumerate(self.data_files)):
             pb.update(i + 1)
@@ -271,87 +188,12 @@ class ParticleIndex(Index):
                     hsml = self.io._get_smoothing_length(
                         data_file, pos.dtype, pos.shape
                     )
-                    if hsml is not None and hsml.size > 0.0:
-                        max_hsml = max(max_hsml, hsml.max())
                 else:
                     hsml = None
-                self.regions._coarse_index_data_file(pos, hsml, data_file.file_id)
-        pb.finish()
-        self.regions.masks = self.comm.mpi_allreduce(self.regions.masks, op="sum")
-        self.regions.particle_counts = self.comm.mpi_allreduce(
-            self.regions.particle_counts, op="sum"
-        )
-        for data_file in self.data_files:
-            self.regions._set_coarse_index_data_file(data_file.file_id)
-        self.regions.find_collisions_coarse()
-        if max_hsml > 0.0 and self.pii.mutable_index:
-            self._order2_update(max_hsml)
-        return max_hsml
-
-    def _initialize_refined_index(self):
-        mask = self.regions.masks.sum(axis=1).astype("uint8")
-        max_npart = max(sum(d.total_particles.values()) for d in self.data_files) * 28
-        sub_mi1 = np.zeros(max_npart, "uint64")
-        sub_mi2 = np.zeros(max_npart, "uint64")
-        pb = get_pbar("Initializing refined index", len(self.data_files))
-        mask_threshold = getattr(self, "_index_mask_threshold", 2)
-        count_threshold = getattr(self, "_index_count_threshold", 256)
-        mylog.debug(
-            "Using estimated thresholds of %s and %s for refinement",
-            mask_threshold,
-            count_threshold,
-        )
-        total_refined = 0
-        total_coarse_refined = (
-            (mask >= 2) & (self.regions.particle_counts > count_threshold)
-        ).sum()
-        mylog.debug(
-            "This should produce roughly %s zones, for %s of the domain",
-            total_coarse_refined,
-            100 * total_coarse_refined / mask.size,
-        )
-        storage = {}
-        for sto, (i, data_file) in parallel_objects(
-            enumerate(self.data_files), storage=storage
-        ):
-            coll = None
-            pb.update(i + 1)
-            nsub_mi = 0
-            for ptype, pos in self.io._yield_coordinates(data_file):
-                if pos.size == 0:
-                    continue
-                if hasattr(self.ds, "_sph_ptypes") and ptype == self.ds._sph_ptypes[0]:
-                    hsml = self.io._get_smoothing_length(
-                        data_file, pos.dtype, pos.shape
-                    )
-                else:
-                    hsml = None
-                nsub_mi, coll = self.regions._refined_index_data_file(
-                    coll,
-                    pos,
-                    hsml,
-                    mask,
-                    sub_mi1,
-                    sub_mi2,
-                    data_file.file_id,
-                    nsub_mi,
-                    count_threshold=count_threshold,
-                    mask_threshold=mask_threshold,
-                )
-                total_refined += nsub_mi
-            sto.result_id = i
-            if coll is None:
-                coll_str = b""
-            else:
-                coll_str = coll.dumps()
-            sto.result = (data_file.file_id, coll_str)
-        pb.finish()
-        for i in sorted(storage):
-            file_id, coll_str = storage[i]
-            coll = BoolArrayCollection()
-            coll.loads(coll_str)
-            self.regions.bitmasks.append(file_id, coll)
-        self.regions.find_collisions_refined()
+                self.regions.add(data_file.file_id, ptype, pos, hsml)
+        # TODO: We need to still merge after the parallel_objects if we're in
+        # parallel
+        self.regions.finalize()
 
     def _detect_output_fields(self):
         # TODO: Add additional fields
@@ -388,15 +230,14 @@ class ParticleIndex(Index):
                     nfiles = self.regions.nfiles
                     dfi = np.arange(nfiles)
                     ptypes = [None] * nfiles
-                elif hasattr(self.regions, "identify_files_by_ptype"):
-                    # This is not currently implemented, so will not hit yet.
-                    # To implement it, it should return standard dfi and
-                    # ptypes[i] is an iterable of the particle type names worth
-                    # reading from that file.  Or, `None` for all the types.
-                    # For SPH types, this includes files with kernel overlap.
-                    dfi, ptypes = self.regions.identify_files_by_ptype(
-                        dobj.selector, dobj
-                    )
+                elif hasattr(self.regions, "select_callback"):
+                    # This works with the YTSpatialIndex setup.
+                    selection = self.regions.select_callback(
+                        bbox_edge_capsule,
+                        dobj.selector,
+                    ).chunk_types()
+                    dfi = list(selection.keys())
+                    ptypes = list(selection.values())
                     nfiles = len(dfi)
                 else:
                     # Only the selected file indices are needed here; the
