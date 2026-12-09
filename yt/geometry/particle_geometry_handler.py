@@ -1,20 +1,18 @@
 import collections
 import errno
 import os
-import struct
 import weakref
 
 import numpy as np
+from yt_spatial_index import Index as YTSpatialIndex
 
 from yt.data_objects.index_subobjects.particle_container import ParticleContainer
 from yt.funcs import get_pbar, is_sequence, only_on_root
 from yt.geometry.geometry_handler import Index, YTDataChunk
+from yt.geometry.selection_routines import bbox_edge_capsule
 from yt.utilities.lib.fnv_hash import fnv_hash
 from yt.utilities.logger import ytLogger as mylog
 from yt.utilities.parallel_tools.parallel_analysis_interface import parallel_objects
-from yt.geometry.selection_routines import bbox_edge_capsule
-
-from yt_spatial_index import Index as YTSpatialIndex
 
 
 def validate_index_order(index_order):
@@ -157,21 +155,15 @@ class ParticleIndex(Index):
             ds.domain_right_edge = ds.arr(1.05 * max_ppos, "code_length")
             ds.domain_width = ds.domain_right_edge - ds.domain_left_edge
 
-        # use a trivial morton index for datasets containing a single chunk
-        if len(self.data_files) == 1:
-            mutable_index = False
-        else:
-            mutable_index = ds.index_order is None
-
         if not hasattr(self.ds, "_file_hash"):
             self.ds._file_hash = self._generate_hash()
 
-        # Load Morton index from file if provided
-        fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ewah"
+        # Load serialized index from file if provided.  Old command below:
+        # fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ewah"
 
-        self.regions = YTSpatialIndex(ds.domain_left_edge,
-                                      ds.domain_right_edge,
-                                      ds.periodicity)
+        self.regions = YTSpatialIndex(
+            ds.domain_left_edge, ds.domain_right_edge, ds.periodicity
+        )
 
         self._initialize_bitmap_index()
         self._initialize_frontend_specific()

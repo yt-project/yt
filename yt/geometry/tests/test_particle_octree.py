@@ -3,11 +3,8 @@ import os
 import numpy as np
 from numpy.testing import assert_equal
 
-import yt.units.dimensions as dimensions
 from yt.geometry.oct_container import _ORDER_MAX
 from yt.geometry.particle_oct_container import ParticleOctreeContainer
-from yt.units.unit_registry import UnitRegistry
-from yt.units.yt_array import YTArray
 from yt.utilities.lib.geometry_utils import (
     get_hilbert_indices,
     get_hilbert_points,
@@ -49,8 +46,6 @@ def test_add_particles_random():
         # for dom in range(ndom):
         #    level_count += octree.count_levels(total_count.size-1, dom, mask)
         assert_equal(total_count, [1, 8, 64, 64, 256, 536, 1856, 1672])
-
-
 
 
 def fake_decomp_random(npart, nfiles, ifile, DLE, DRE, buff=0.0):

@@ -9,45 +9,21 @@ Oct container tuned for Particles
 """
 
 
-from libc.math cimport ceil, log2
 from libc.stdlib cimport free, malloc
-from libcpp.map cimport map as cmap
-from libcpp.vector cimport vector
 
 import numpy as np
 
 cimport cython
 cimport numpy as np
-from cpython.exc cimport PyErr_CheckSignals
-from cython.operator cimport dereference, preincrement
 
-from yt.geometry cimport oct_visitors
-from yt.utilities.lib.fnv_hash cimport c_fnv_hash as fnv_hash
 from yt.utilities.lib.fp_utils cimport *
-from yt.utilities.lib.geometry_utils cimport (
-    bounded_morton,
-    bounded_morton_dds,
-    bounded_morton_split_dds,
-    bounded_morton_split_relative_dds,
-    decode_morton_64bit,
-    encode_morton_64bit,
-    morton_neighbors_coarse,
-    morton_neighbors_refined,
-)
 
 from .oct_container cimport (
     ORDER_MAX,
     Oct,
-    OctKey,
     OctreeContainer,
-    SparseOctreeContainer,
 )
 from .oct_visitors cimport cind
-from .selection_routines cimport AlwaysSelector, SelectorObject
-
-from yt.funcs import get_pbar
-
-import os
 
 _bitmask_version = np.uint64(5)
 cdef np.uint64_t ONEBIT=1

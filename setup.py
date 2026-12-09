@@ -3,7 +3,6 @@ import os
 import sys
 from collections import defaultdict
 from distutils.ccompiler import get_default_compiler
-from importlib import resources as importlib_resources
 
 from setuptools import Distribution, setup
 
