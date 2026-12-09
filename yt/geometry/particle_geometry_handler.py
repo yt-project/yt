@@ -158,14 +158,33 @@ class ParticleIndex(Index):
         if not hasattr(self.ds, "_file_hash"):
             self.ds._file_hash = self._generate_hash()
 
-        # Load serialized index from file if provided.  Old command below:
-        # fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ewah"
+        # Load serialized index from file if provided.
+        fname = getattr(ds, "index_filename", None) or f"{ds.parameter_filename}.ysi"
+        try:
+            with open(fname, "rb") as f:
+                contents = f.read()
+            reg = YTSpatialIndex.from_bytes(
+                contents, str(self.ds._file_hash), len(self.data_files)
+            )
+            if reg is None:
+                raise OSError
+            else:
+                self.regions = reg
+        except OSError:
+            self.regions = YTSpatialIndex(
+                ds.domain_left_edge, ds.domain_right_edge, ds.periodicity
+            )
+            self._initialize_bitmap_index()
+            wdir = os.path.dirname(fname)
+            if os.access(wdir, os.W_OK):
+                # pass if writing the file fails
+                try:
+                    contents = self.regions.to_bytes(str(self.ds._file_hash))
+                    with open(fname, "wb") as f:
+                        f.write(contents)
+                except OSError:
+                    pass
 
-        self.regions = YTSpatialIndex(
-            ds.domain_left_edge, ds.domain_right_edge, ds.periodicity
-        )
-
-        self._initialize_bitmap_index()
         self._initialize_frontend_specific()
 
     def _initialize_bitmap_index(self):
