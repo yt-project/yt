@@ -14,7 +14,7 @@ cdef class CutRegionSelector(SelectorObject):
                      np.float64_t right_edge[3]) noexcept nogil:
         return 1
 
-    cdef int select_bbox_dge(self,  np.float64_t left_edge[3],
+    cdef int select_bbox_edge(self,  np.float64_t left_edge[3],
                      np.float64_t right_edge[3]) noexcept nogil:
         return 1
 
