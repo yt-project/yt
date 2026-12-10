@@ -1,3 +1,4 @@
+# distutils: include_dirs = LIB_DIR
 """
 Oct container tuned for Particles
 
@@ -14,6 +15,7 @@ cimport cython
 cimport numpy as np
 
 from yt.utilities.lib.fp_utils cimport *
+from yt.utilities.lib.geometry_utils cimport decode_morton_64bit
 
 from .oct_container cimport (
     ORDER_MAX,
