@@ -301,7 +301,7 @@ class ParticleIndex(Index):
         for container in oobjs:
             yield YTDataChunk(dobj, "io", [container], None, cache=cache)
 
-    def _generate_hash(self, correct = False):
+    def _generate_hash(self, correct=False):
         # Generate an FNV hash by creating a byte array containing the
         # modification time of as well as the first and last 1 MB of data in
         # every output file
@@ -327,11 +327,13 @@ class ParticleIndex(Index):
             with open(pfile.filename, "rb") as fh:
                 # read in first and last 1 MB of data
                 data = fh.read(size)
-                if correct: ret.extend(data)
+                if correct:
+                    ret.extend(data)
                 fh.seek(-size, os.SEEK_END)
                 data = fh.read(size)
                 ret.extend(data)
-            if not correct: return fnv_hash(ret)
+            if not correct:
+                return fnv_hash(ret)
         return fnv_hash(ret)
 
     def _initialize_frontend_specific(self):
