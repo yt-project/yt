@@ -54,6 +54,11 @@ cdef inline np.int64_t i64min(np.int64_t i0, np.int64_t i1) noexcept nogil:
 
 cdef inline _ensure_code(arr):
     if hasattr(arr, "units"):
+        # If we use str, we go through a pretty gnarly stack of sympy
+        # functions.  We can save a surprising amount by looking at the name
+        # instead.
+        if getattr(arr.units.expr, "name", None) == "code_length":
+            return arr
         if "code_length" == str(arr.units):
             return arr
         arr.convert_to_units("code_length")
