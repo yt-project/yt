@@ -162,8 +162,8 @@ class DataStruct:
         if self.size == -1:
             file_size = os.path.getsize(self.filename)
             file_size -= offset
-            self.size = float(file_size) / self.itemsize
-            assert int(self.size) == self.size
+            self.size, extra = divmod(file_size, self.itemsize)
+            assert extra == 0
 
     def build_memmap(self):
         assert self.size != -1
@@ -243,8 +243,8 @@ class HTTPDataStruct(DataStruct):
             # Read small piece:
             file_size = self.pcu.total_size
             file_size -= offset
-            self.size = float(file_size) / self.itemsize
-            assert int(self.size) == self.size
+            self.size, extra = divmod(file_size, self.itemsize)
+            assert extra == 0
 
     def build_memmap(self):
         assert self.size != -1
@@ -415,8 +415,7 @@ class SDFRead(UserDict):
             for v in vnames:
                 str_types.append((v, vtype))
             l = ascfile.readline()
-        spec_chars = r"{}[]\;\n\\"
-        num = l.strip(spec_chars)
+        num = l.strip().strip("{}[];")
         if len(num) == 0:
             # We need to compute the number of records.  The DataStruct will
             # handle this.
