@@ -568,8 +568,12 @@ constraint-dependencies = [
 ]
 index-strategy = "unsafe-best-match"
 exclude-newer-package.certifi = false
-# first-party: released alongside yt, so the 7-day cooldown on the PyPI index
-# below only delays picking up new releases
+# Normally we would consider moving this into a "workspace" within uv, that
+# allows it to be developed locally more easily with linked packages.  Here,
+# though, it's rust, and we want to avoid having the developers need a rust
+# toolchain.  We also expect that it will be released on a much slower cadence
+# than yt, etc.  So we're going to version it separately and keep it in an
+# external repo, but it is allowed to release quickly in sequence with yt.
 exclude-newer-package.yt-spatial-index = false
 
 [[tool.uv.index]]
