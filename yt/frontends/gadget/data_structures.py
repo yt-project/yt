@@ -253,7 +253,7 @@ class GadgetDataset(SPHDataset):
                 fext = os.path.splitext(fname)[-1]
                 if (
                     (".0" in f)
-                    and (fext not in {".ewah", ".kdtree"})
+                    and (fext not in {".ewah", ".kdtree", ".ysi"})
                     and os.path.isfile(fname)
                 ):
                     filename = os.path.join(filename, f)
@@ -535,12 +535,18 @@ class GadgetDataset(SPHDataset):
         header_spec = kwargs.get("header_spec", "default")
         # Check to see if passed filename is a directory. If so, use it to get
         # the .0 snapshot file. Make sure there's only one such file, otherwise
-        # there's an ambiguity about which file the user wants. Ignore ewah files
+        # there's an ambiguity about which file the user wants. Ignore ewah and
+        # ysi files
         if os.path.isdir(filename):
             valid_files = []
             for f in os.listdir(filename):
                 fname = os.path.join(filename, f)
-                if (".0" in f) and (".ewah" not in f) and os.path.isfile(fname):
+                if (
+                    (".0" in f)
+                    and (".ewah" not in f)
+                    and (".ysi" not in f)
+                    and os.path.isfile(fname)
+                ):
                     valid_files.append(f)
             if len(valid_files) == 0:
                 return False

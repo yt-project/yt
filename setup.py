@@ -3,7 +3,6 @@ import os
 import sys
 from collections import defaultdict
 from distutils.ccompiler import get_default_compiler
-from importlib import resources as importlib_resources
 
 from setuptools import Distribution, setup
 
@@ -59,8 +58,6 @@ cythonize_aliases = {
         "yt/frontends/artio/artio_headers/",
     ],
     "STD_LIBS": std_libs,
-    "EWAH_LIBS": std_libs
-    + [os.path.abspath(importlib_resources.files("ewah_bool_utils"))],
     "OMP_ARGS": omp_args,
     "FIXED_INTERP": FIXED_INTERP,
     "ARTIO_SOURCE": sorted(glob.glob("yt/frontends/artio/artio_headers/*.c")),

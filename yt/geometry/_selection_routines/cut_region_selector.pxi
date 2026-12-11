@@ -16,7 +16,7 @@ cdef class CutRegionSelector(SelectorObject):
 
     cdef int select_bbox_edge(self,  np.float64_t left_edge[3],
                      np.float64_t right_edge[3]) noexcept nogil:
-        return 1
+        return 2  # partial: a cut region never fully contains a box
 
     cdef int select_cell(self, np.float64_t pos[3], np.float64_t dds[3]) noexcept nogil:
         with gil:

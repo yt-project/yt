@@ -4,7 +4,6 @@ requires = [
   "setuptools>=77.0.0",
   "Cython>=3.0.3",
   "numpy>=2.0.0",
-  "ewah-bool-utils>=1.2.0, <2.0.0",
 ]
 build-backend = "setuptools.build_meta"
 
@@ -54,7 +53,6 @@ requires-python = ">=3.10.4"
 # keep in sync with minimal_requirements.txt
 dependencies = [
     "cmyt>=1.1.2",
-    "ewah-bool-utils>=1.2.0, <2",
     "matplotlib>=3.7.0",
     "more-itertools>=8.4",
     "numpy>=1.21.3, <3", # keep minimal requirement in sync with NPY_TARGET_VERSION
@@ -68,6 +66,7 @@ dependencies = [
     "unyt>=2.9.2",
     "tomli>=1.2.3;python_version < '3.11'",
     "typing-extensions>=4.6.0 ; python_version < '3.12'",
+    "yt-spatial-index>=0.2.0, <0.3",
 ]
 
 [project.readme]
@@ -513,7 +512,6 @@ no-build-package = [
     "cartopy",
     "cffi",
     "contourpy",
-    "ewah-bool-utils",
     "fast-histogram",
     "h5py",
     "jinja2",
@@ -532,6 +530,7 @@ no-build-package = [
     "rlic",
     "scipy",
     "shapely",
+    "yt-spatial-index",
 
     # via firefly
     "flask",
@@ -569,6 +568,13 @@ constraint-dependencies = [
 ]
 index-strategy = "unsafe-best-match"
 exclude-newer-package.certifi = false
+# Normally we would consider moving this into a "workspace" within uv, that
+# allows it to be developed locally more easily with linked packages.  Here,
+# though, it's rust, and we want to avoid having the developers need a rust
+# toolchain.  We also expect that it will be released on a much slower cadence
+# than yt, etc.  So we're going to version it separately and keep it in an
+# external repo, but it is allowed to release quickly in sequence with yt.
+exclude-newer-package.yt-spatial-index = false
 
 [[tool.uv.index]]
 # explicitly configure PyPI as the first index to look up instead of the default
