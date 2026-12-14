@@ -451,23 +451,18 @@ class IOHandlerGadgetBinary(IOHandlerSPH):
     def _yield_coordinates(self, data_file, needed_ptype=None):
         self._float_type = data_file.ds._header.float_type
         self._field_size = np.dtype(self._float_type).itemsize
-        dt = np.dtype(self._endian + self._float_type)
-        dt_native = dt.newbyteorder("N")
+        poff = data_file.field_offsets
         with open(data_file.filename, "rb") as f:
-            # We add on an additionally 4 for the first record.
-            f.seek(data_file._position_offset + 4)
             for ptype, count in data_file.total_particles.items():
                 if count == 0:
                     continue
                 if needed_ptype is not None and ptype != needed_ptype:
                     continue
-                # The first total_particles * 3 values are positions
-                pp = (
-                    np.fromfile(f, dtype=dt, count=count * 3)
-                    .reshape(count, 3)
-                    .astype(dt_native, copy=False)
-                )
-                yield ptype, pp
+                # Seek to this data file's range of this type's positions.
+                # This was previously incorrect, as it read only from the
+                # beginning.
+                f.seek(poff[ptype, "Coordinates"], os.SEEK_SET)
+                yield ptype, self._read_field_from_file(f, count, "Coordinates")
 
     def _get_smoothing_length(self, data_file, position_dtype, position_shape):
         ret = self._get_field(data_file, "SmoothingLength", "Gas")
