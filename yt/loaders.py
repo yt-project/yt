@@ -24,6 +24,7 @@ from yt._maintenance.deprecation import (
 from yt._typing import AnyFieldKey, AxisOrder, FieldKey
 from yt.data_objects.static_output import Dataset
 from yt.funcs import levenshtein_distance
+from yt.geometry.coordinates.coordinate_handler import _validate_axis_order
 from yt.sample_data.api import lookup_on_disk_data
 from yt.utilities.decompose import decompose_array, get_psize
 from yt.utilities.exceptions import (
@@ -187,7 +188,8 @@ def load_simulation(fn, simulation_type, find_outputs=False):
 def _sanitize_axis_order_args(
     geometry: str | tuple[str, AxisOrder], axis_order: AxisOrder | None
 ) -> tuple[str, AxisOrder | None]:
-    # this entire function should be removed at the end of its deprecation cycle
+    # the tuple handling should be removed at the end of its deprecation cycle,
+    # but the axis_order validation must remain
     geometry_str: str
     if isinstance(geometry, tuple):
         issue_deprecation_warning(
@@ -198,6 +200,7 @@ def _sanitize_axis_order_args(
         geometry_str, axis_order = geometry
     else:
         geometry_str = geometry
+    _validate_axis_order(geometry_str, axis_order)
     return geometry_str, axis_order
 
 
@@ -783,6 +786,7 @@ def load_particles(
     )
     from yt.frontends.stream.definitions import process_data, set_particle_types
 
+    geometry, axis_order = _sanitize_axis_order_args(geometry, axis_order)
     domain_dimensions = np.ones(3, "int32")
     nprocs = 1
 
