@@ -2,7 +2,7 @@ import numpy as np
 
 from yt.data_objects.static_output import ParticleFile
 from yt.frontends.sph.data_structures import SPHDataset, SPHParticleIndex
-from yt.funcs import only_on_root
+from yt.funcs import just_one, only_on_root
 from yt.utilities.logger import ytLogger as mylog
 from yt.utilities.on_demand_imports import _h5py as h5py
 
@@ -58,17 +58,23 @@ class SwiftDataset(SPHDataset):
             msg = "Assuming length units are in comoving centimetres"
             only_on_root(mylog.info, msg)
             self.length_unit = self.quan(
-                float(units["Unit length in cgs (U_L)"]), "cmcm"
+                float(just_one(units["Unit length in cgs (U_L)"], strict=True)), "cmcm"
             )
         else:
             msg = "Assuming length units are in physical centimetres"
             only_on_root(mylog.info, msg)
-            self.length_unit = self.quan(float(units["Unit length in cgs (U_L)"]), "cm")
+            self.length_unit = self.quan(
+                float(just_one(units["Unit length in cgs (U_L)"], strict=True)), "cm"
+            )
 
-        self.mass_unit = self.quan(float(units["Unit mass in cgs (U_M)"]), "g")
-        self.time_unit = self.quan(float(units["Unit time in cgs (U_t)"]), "s")
+        self.mass_unit = self.quan(
+            float(just_one(units["Unit mass in cgs (U_M)"], strict=True)), "g"
+        )
+        self.time_unit = self.quan(
+            float(just_one(units["Unit time in cgs (U_t)"], strict=True)), "s"
+        )
         self.temperature_unit = self.quan(
-            float(units["Unit temperature in cgs (U_T)"]), "K"
+            float(just_one(units["Unit temperature in cgs (U_T)"], strict=True)), "K"
         )
 
         return
@@ -120,11 +126,13 @@ class SwiftDataset(SPHDataset):
         self.domain_right_edge = header["BoxSize"]
         self.domain_left_edge = np.zeros_like(self.domain_right_edge)
 
-        self.dimensionality = int(header["Dimension"])
+        self.dimensionality = int(just_one(header["Dimension"], strict=True))
 
         # SWIFT is either all periodic, or not periodic at all
         if has_runtime_pars:
-            periodic = int(runtime_parameters["PeriodicBoundariesOn"])
+            periodic = int(
+                just_one(runtime_parameters["PeriodicBoundariesOn"], strict=True)
+            )
         else:
             periodic = int(parameters["InitialConditions:periodic"])
 
@@ -134,14 +142,16 @@ class SwiftDataset(SPHDataset):
             self._periodicity = [False] * self.dimensionality
 
         # Units get attached to this
-        self.current_time = float(header["Time"])
+        self.current_time = float(just_one(header["Time"], strict=True))
 
         # Now cosmology enters the fray, as a runtime parameter.
-        self.cosmological_simulation = int(policy["cosmological integration"])
+        self.cosmological_simulation = int(
+            just_one(policy["cosmological integration"], strict=True)
+        )
 
         if self.cosmological_simulation:
             try:
-                self.current_redshift = float(header["Redshift"])
+                self.current_redshift = float(just_one(header["Redshift"], strict=True))
                 # These won't be present if self.cosmological_simulation is false
                 self.omega_lambda = float(parameters["Cosmology:Omega_lambda"])
                 # Cosmology:Omega_m parameter deprecated at SWIFT commit d2783c2
