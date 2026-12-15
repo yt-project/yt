@@ -28,25 +28,25 @@ repos:
     - id: check-yaml
 
 - repo: https://github.com/zizmorcore/zizmor-pre-commit
-  rev: v1.31.1
+  rev: v1.33.1
   hooks:
     - id: zizmor
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.6
+  rev: 0.13.13
   hooks:
   - id: uv-lock
 
 # TODO: replace this with ruff when it supports embedded python blocks
 # see https://github.com/astral-sh/ruff/issues/8237
 -   repo: https://github.com/adamchainz/blacken-docs
-    rev: 1.20.0
+    rev: 1.21.0
     hooks:
     -   id: blacken-docs
         additional_dependencies: [black==24.3.0]
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.17.3
+  rev: v0.17.6
   hooks:
   - id: ruff-format
   - id: ruff-check
@@ -61,7 +61,7 @@ repos:
     -   id: rst-backticks
 
 - repo: https://github.com/MarcoGorelli/cython-lint
-  rev: v0.22.0
+  rev: v0.22.1
   hooks:
   - id: cython-lint
     args: [--no-pycodestyle]
