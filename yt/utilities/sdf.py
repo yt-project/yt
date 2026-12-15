@@ -53,8 +53,17 @@ def _get_type(vtype, tlen=None):
         else:
             t = np.dtype(t)
     except KeyError:
-        t = ast.literal_eval("np." + vtype)
+        t = np.dtype(vtype)
     return t
+
+
+def _numpy_scalar_type(name):
+    # Look in the module namespace so removed aliases such as ``np.str`` are
+    # not resolved through numpy's deprecation hooks.
+    t = vars(np).get(name)
+    if isinstance(t, type) and issubclass(t, np.generic):
+        return t
+    return None
 
 
 def _lstrip(text_list):
@@ -395,13 +404,15 @@ class SDFRead(UserDict):
         elif vtype == "char":
             vtype = "str"
 
-        try:
-            vval = eval("np." + vtype + f"({vval})")
-        except AttributeError:
+        # The header comes from the data file, so parse the value as a literal
+        # instead of evaluating it.
+        ntype = _numpy_scalar_type(vtype)
+        if ntype is None:
             if vtype not in _types:
                 mylog.warning("Skipping parameter %s", vname)
                 return
-            vval = eval("np." + _types[vtype] + f"({vval})")
+            ntype = np.dtype(_types[vtype]).type
+        vval = ntype(ast.literal_eval(vval))
 
         self.parameters[vname] = vval
 
