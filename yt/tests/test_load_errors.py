@@ -1,10 +1,20 @@
 import re
 
+import numpy as np
 import pytest
 
 from yt.data_objects.static_output import Dataset
+from yt.frontends.stream.data_structures import hexahedral_connectivity
 from yt.geometry.grid_geometry_handler import GridIndex
-from yt.loaders import load, load_simulation
+from yt.loaders import (
+    load,
+    load_amr_grids,
+    load_hexahedral_mesh,
+    load_particles,
+    load_simulation,
+    load_uniform_grid,
+    load_unstructured_mesh,
+)
 from yt.utilities.exceptions import (
     YTAmbiguousDataType,
     YTSimulationNotIdentified,
@@ -299,3 +309,54 @@ def test_single_valid_with_missing_requirements(tmp_path):
         ),
     ):
         load(tmp_path)
+
+
+_HEX_COORDS, _HEX_CONN = hexahedral_connectivity(*[np.array([0.0, 1.0])] * 3)
+_TET = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], float)
+_AMR_GRID = {
+    "left_edge": [0.0, 0.0, 0.0],
+    "right_edge": [1.0, 1.0, 1.0],
+    "level": 0,
+    "dimensions": [2, 2, 2],
+    "density": np.ones((2, 2, 2)),
+}
+
+
+@pytest.mark.parametrize(
+    "loader, args",
+    [
+        (load_uniform_grid, ({"density": np.ones((2, 2, 2))}, (2, 2, 2))),
+        (load_amr_grids, ([_AMR_GRID], (2, 2, 2))),
+        (
+            load_particles,
+            ({f"particle_position_{ax}": np.full(1, 0.5) for ax in "xyz"},),
+        ),
+        (
+            load_hexahedral_mesh,
+            ({"density": np.ones((1, 1, 1))}, _HEX_CONN, _HEX_COORDS),
+        ),
+        (
+            load_unstructured_mesh,
+            (np.array([[0, 1, 2, 3]]), _TET, {("connect1", "test"): np.ones((1, 4))}),
+        ),
+    ],
+)
+def test_loaders_catch_invalid_axis_order(loader, args):
+    with pytest.raises(ValueError, match="Invalid axis_order"):
+        loader(*args, axis_order=("test", "z", "y"))
+
+
+def test_coordinate_handler_validates_axis_order(monkeypatch):
+    monkeypatch.setattr(
+        "yt.loaders._sanitize_axis_order_args",
+        lambda geometry, axis_order: (geometry, axis_order),
+    )
+    data = {"density": (np.ones((8, 8, 8)), "g/cm**3")}
+    with pytest.raises(ValueError, match="Invalid axis_order"):
+        load_uniform_grid(data, (8, 8, 8), axis_order=("test", "z", "y"))
+
+
+def test_load_unknown_geometry_with_axis_order():
+    data = {"density": (np.ones((8, 8, 8)), "g/cm**3")}
+    with pytest.raises(ValueError, match="Unknown geometry"):
+        load_uniform_grid(data, (8, 8, 8), geometry="test", axis_order=("x", "y", "z"))
