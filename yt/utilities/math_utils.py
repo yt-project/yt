@@ -411,11 +411,13 @@ def modify_reference_frame(CoM, L, P=None, V=None):
         # is that formula is used in denominator
         # this just checks if we need to flip the z axis or not
         if L[2] < 0.0:
-            # this is just a simple flip in direction of the z axis
+            # making L point in the +z direction
+            # this is a 180 degree rotation about the x-axis
+            L = rotate_vector_3D(L, 0, np.pi)
             if P is not None:
-                P = -P
+                P = rotate_vector_3D(P, 0, np.pi)
             if V is not None:
-                V = -V
+                V = rotate_vector_3D(V, 0, np.pi)
 
         # return the values
         if V is None and P is not None:
@@ -925,25 +927,14 @@ def get_perspective_matrix(fovy, aspect, z_near, z_far):
 
     tan_half_fovy = np.tan(np.radians(fovy) / 2)
 
-    result = np.zeros((4, 4), dtype="float32", order="C")
-    # result[0][0] = 1 / (aspect * tan_half_fovy)
-    # result[1][1] = 1 / tan_half_fovy
-    # result[2][2] = - (z_far + z_near) / (z_far - z_near)
-    # result[3][2] = -1
-    # result[2][3] = -(2 * z_far * z_near) / (z_far - z_near)
-
     f = z_far
     n = z_near
 
-    t = tan_half_fovy * n
-    b = -t * aspect
-    r = t * aspect
-    l = -t * aspect
-
-    result[0][0] = (2 * n) / (r - l)
-    result[2][0] = (r + l) / (r - l)
-    result[1][1] = (2 * n) / (t - b)
-    result[1][2] = (t + b) / (t - b)
+    # The frustum is symmetric, so there are no off-axis terms: the view spans
+    # +/- tan_half_fovy vertically and aspect times that horizontally.
+    result = np.zeros((4, 4), dtype="float32", order="C")
+    result[0][0] = 1 / (aspect * tan_half_fovy)
+    result[1][1] = 1 / tan_half_fovy
     result[2][2] = -(f + n) / (f - n)
     result[2][3] = -2 * f * n / (f - n)
     result[3][2] = -1

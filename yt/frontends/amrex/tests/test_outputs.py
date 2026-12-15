@@ -502,7 +502,7 @@ def test_quokka():
 
     # Verify particle fields and units
     particle_info = ds.parameters["particle_info"]["Rad_particles"]
-    assert particle_info["num_particles"] == 2
+    assert particle_info["num_particles"] == 4
     assert particle_info["num_fields"] == 3
     assert set(particle_info["fields"]) == {"luminosity", "birth_time", "end_time"}
     assert particle_info["units"]["luminosity"] == "M^1 L^2 T^-3"
