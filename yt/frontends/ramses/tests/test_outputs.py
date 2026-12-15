@@ -381,13 +381,16 @@ def test_grav_detection():
 def test_ramses_field_detection():
     ds1 = yt.load(ramses_rt)
 
+    # after #5207 , DETECTED_FIELDS is tuple[list[str], bool], where the
+    # first element is the old field list, the bool is an indicator of whether
+    # fields are single precision.
     assert "ramses" not in DETECTED_FIELDS
 
     # Now they are detected !
     ds1.index
     P1 = HydroFieldFileHandler.parameters
     assert DETECTED_FIELDS[ds1.unique_identifier]["ramses"] is not None
-    fields_1 = set(DETECTED_FIELDS[ds1.unique_identifier]["ramses"])
+    fields_1 = set(DETECTED_FIELDS[ds1.unique_identifier]["ramses"][0])
 
     # Check the right number of variables has been loaded
     assert P1[ds1.unique_identifier]["nvar"] == 10
@@ -397,7 +400,7 @@ def test_ramses_field_detection():
     ds2 = yt.load(output_00080)
     ds2.index
     P2 = HydroFieldFileHandler.parameters
-    fields_2 = set(DETECTED_FIELDS[ds2.unique_identifier]["ramses"])
+    fields_2 = set(DETECTED_FIELDS[ds2.unique_identifier]["ramses"][0])
 
     # Check the right number of variables has been loaded
     assert P2[ds2.unique_identifier]["nvar"] == 6
