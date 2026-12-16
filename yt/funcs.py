@@ -19,7 +19,7 @@ from numbers import Number as numeric_type
 from typing import Any
 
 import numpy as np
-from more_itertools import always_iterable, collapse, first
+from more_itertools import always_iterable, collapse, first, one
 
 from yt._maintenance.deprecation import issue_deprecation_warning
 from yt._maintenance.ipython_compat import IS_IPYTHON
@@ -104,9 +104,10 @@ def read_struct(f, fmt):
     return struct.unpack(fmt, s)
 
 
-def just_one(obj):
+def just_one(obj, *, strict=False):
     # If we have an iterable, sometimes we only want one item
-    return first(collapse(obj))
+    items = collapse(obj)
+    return one(items) if strict else first(items)
 
 
 def compare_dicts(dict1, dict2):
