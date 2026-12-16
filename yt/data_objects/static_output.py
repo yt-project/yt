@@ -1205,7 +1205,17 @@ class Dataset(abc.ABC):
             funit = self._get_field_info(field).units
             out.append(self.arr(np.empty((len(coords),)), funit))
             for coord_index, coord in enumerate(coords):
-                out[field_index][coord_index] = self.point(coord)[field]
+                val = self.point(coord)[field]
+                if len(val) > 1:
+                    mylog.warning(
+                        "Found %d values of %s at %s, using the first.",
+                        len(val),
+                        field,
+                        coord,
+                    )
+                elif len(val) == 0:
+                    raise ValueError(f"No value found at {coord} for {field}")
+                out[field_index][coord_index] = val[0]
         if len(fields) == 1:
             return out[0]
         else:
