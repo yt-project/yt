@@ -645,7 +645,7 @@ def trapezoid_int(f, a, b, bins=10000):
     from yt._maintenance.numpy2_compat import trapezoid
 
     zbins = np.logspace(np.log10(a + 1), np.log10(b + 1), bins) - 1
-    return trapezoid(f(zbins[:-1]), x=zbins[:-1], dx=np.diff(zbins))
+    return trapezoid(f(zbins), x=zbins)
 
 
 def trapezoid_cumulative_integral(f, x):
