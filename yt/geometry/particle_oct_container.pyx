@@ -1586,10 +1586,10 @@ cdef class ParticleBitmapSelector:
         # Every coarse cell, none refined.  Whole words of ones are appended
         # directly; EWAH stores them as a single run.
         cdef ewah_bool_array *keys = <ewah_bool_array *> mm_s.ewah_keys
-        cdef np.uint64_t i
+        cdef np.uint64_t i, _word
         cdef np.uint64_t nbits = 8 * sizeof(ewah_word_type)
         if self.s1 % nbits == 0:
-            for i in range(self.s1 // nbits):
+            for _word in range(self.s1 // nbits):
                 keys[0].addWord(<ewah_word_type> ~(<ewah_word_type> 0))
         else:
             for i in range(self.s1):
