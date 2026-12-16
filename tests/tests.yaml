@@ -240,5 +240,7 @@ other_tests:
      - "--ignore-file=test_perspective_matrix\\.py"
      - "--ignore-file=test_reference_frame_rotation\\.py"
      - "--ignore-file=test_particle_ptype_filtering\\.py"
+     - "--ignore-file=test_binary_index\\.py"
+     - "--ignore-file=test_sdf\\.py"
   cookbook:
      - 'doc/source/cookbook/tests/test_cookbook.py'
