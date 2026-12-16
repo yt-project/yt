@@ -5,8 +5,7 @@ This test should be run from main yt directory.
 
 Example:
 
-      $ sed -e '/where/d' -i nose.cfg setup.cfg
-      $ nosetests doc/source/cookbook/tests/test_cookbook.py -P -v
+      $ python -m pytest doc/source/cookbook/tests/test_cookbook.py -v
 """
 
 import subprocess
@@ -14,20 +13,24 @@ import sys
 
 from pathlib import Path
 
+import pytest
 
 BLACKLIST = [
     "matplotlib-animation.py",
 ]
 
+COOKBOOK_DIR = Path("doc", "source", "cookbook")
+RECIPES = [
+    fname
+    for fname in sorted(COOKBOOK_DIR.glob("*.py"))
+    if fname.name not in BLACKLIST
+]
 
-def test_recipe():
-    """Dummy test grabbing all cookbook's recipes"""
-    COOKBOOK_DIR = Path("doc", "source", "cookbook")
-    for fname in sorted(COOKBOOK_DIR.glob("*.py")):
-        if fname.name in BLACKLIST:
-            continue
-        check_recipe.description = f"Testing recipe: {fname.name}"
-        yield check_recipe, ["python", str(fname)]
+
+@pytest.mark.parametrize("fname", RECIPES, ids=[fname.name for fname in RECIPES])
+def test_recipe(fname):
+    """Run one of the cookbook's recipes"""
+    check_recipe(["python", str(fname)])
 
 
 def check_recipe(cmd):
