@@ -1203,19 +1203,29 @@ class Dataset(abc.ABC):
         # This may be slow because it creates a data object for each point
         for field_index, field in enumerate(fields):
             funit = self._get_field_info(field).units
-            out.append(self.arr(np.empty((len(coords),)), funit))
+            out.append(self.arr(np.full((len(coords),), fill_value=np.nan), funit))
+            n_empty = 0
+            n_multiple = 0
             for coord_index, coord in enumerate(coords):
                 val = self.point(coord)[field]
                 if len(val) == 0:
-                    raise ValueError(f"No value found at {coord} for {field}")
+                    n_empty += 1
+                    continue
                 if len(val) > 1:
-                    mylog.warning(
-                        "Found %d values of %s at %s, using the first.",
-                        len(val),
-                        field,
-                        coord,
-                    )
+                    n_multiple += 1
                 out[field_index][coord_index] = val[0]
+            if n_multiple > 0:
+                mylog.warning(
+                    "%d locations had multiple values of %s, only the first of each was kept. Use ds.point within a loop to retrieve all matches.",
+                    n_multiple,
+                    field,
+                )
+            if n_empty > 0:
+                mylog.warning(
+                    "%d locations for %s had no matches, output will contain nan values.",
+                    n_empty,
+                    field,
+                )
         if len(fields) == 1:
             return out[0]
         else:
