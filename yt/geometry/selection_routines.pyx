@@ -15,6 +15,7 @@ cimport cython
 cimport numpy as np
 from libc.math cimport sqrt
 from libc.stdlib cimport free, malloc
+from cpython.pycapsule cimport PyCapsule_New
 
 from yt.utilities.lib.bitarray cimport ba_get_value
 from yt.utilities.lib.fnv_hash cimport c_fnv_hash as fnv_hash
@@ -24,6 +25,7 @@ from yt.utilities.lib.volume_container cimport VolumeContainer
 
 from .oct_container cimport Oct, OctreeContainer
 from .oct_visitors cimport cind
+
 
 
 cdef extern from "math.h":
@@ -193,3 +195,12 @@ include "_selection_routines/always_selector.pxi"
 include "_selection_routines/compose_selector.pxi"
 include "_selection_routines/halo_particles_selector.pxi"
 include "_selection_routines/boolean_selectors.pxi"
+
+# Here at the bottom, our capsule functions.
+
+# This is the function we're going to expose.
+cdef int _bbox_edge_cb(void *sel, np.float64_t *left_edge, np.float64_t *right_edge) noexcept nogil:
+    return (<SelectorObject>sel).select_bbox_edge(left_edge, right_edge)
+
+# This is our capsule we create one time.  No destructor needed.
+bbox_edge_capsule = PyCapsule_New(<void*>_bbox_edge_cb, b"yt.select_bbox_edge", NULL)

@@ -33,6 +33,7 @@ resolution-markers = [
 
 [options.exclude-newer-package]
 certifi = false
+yt-spatial-index = false
 
 [manifest]
 constraints = [
@@ -1579,29 +1580,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/d3/90/32772ae7c9897554c56b9367b67478a3dc89c70d9b4d12e241746f6fdae3/eventlet-0.41.0.tar.gz", hash = "sha256:35df85f0ccd3e73effb6fd9f1ceae46b500b966c7da1817289c323a307bd397b", size = 565911, upload-time = "2026-04-02T07:33:23.605Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/1c/febe9acf1b4f0d67603b231c28d6d17d647d68c90c1963fecdeb64046d6d/eventlet-0.41.0-py3-none-any.whl", hash = "sha256:bc22396093cb4119ff7007776be6a5348a613ccd42eeb0f9519853a6efcbcabe", size = 364574, upload-time = "2026-04-02T07:33:21.756Z" },
-]
-
-[[package]]
-name = "ewah-bool-utils"
-version = "1.3.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/4f/19/ffa38c8fca8d204e2123905fcd796e631202fee893ba55e0a28a4cc48224/ewah_bool_utils-1.3.0.tar.gz", hash = "sha256:5768183dc723149bc8e9d6181d93bf69825f643034622cc275d919afb5f84668", size = 48616, upload-time = "2025-06-27T13:34:27.258Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f2/9e/da8e920fff9c203035eceedf3c1af208bc1ebcd468e12a5e97d767ec7c09/ewah_bool_utils-1.3.0-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:82cf4ae2c3847710f529e9ca1999b7921ccdb52c808a10696402b61d5c5b9c9b", size = 415975, upload-time = "2025-06-27T13:34:15.076Z" },
-    { url = "https://files.pythonhosted.org/packages/5c/41/47836e01cd4b38eba48068e4587f97173a62b19fab3b6edf8d921f1ffd40/ewah_bool_utils-1.3.0-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:93e44caa1e08d477d00e2da61227c63a0d3bbf5e6c796281338c6580eb91c6d6", size = 385121, upload-time = "2025-06-27T13:34:16.649Z" },
-    { url = "https://files.pythonhosted.org/packages/c9/2e/5ccd1521d0f76198bd191cb5ee60339f92ceea6a366f0e8de4995f891a37/ewah_bool_utils-1.3.0-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9930da9b7e99dafd13544c32271543638907fccad1cc66e8765b4031732081f0", size = 2972032, upload-time = "2025-06-27T13:34:17.954Z" },
-    { url = "https://files.pythonhosted.org/packages/64/53/efde1617b503de004aff38f7a977cd2366bb7fd8e0f2aab5e167e510c120/ewah_bool_utils-1.3.0-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:d70cc4bf0935ff6a548e5ac7294bfc34cbe627887bad3c1f9f1e8368a1a5505b", size = 3860097, upload-time = "2025-06-27T13:34:19.083Z" },
-    { url = "https://files.pythonhosted.org/packages/56/16/cfe49a66ee78afce3793f72b78d92fc3fa981f1991b262be5be5c77dd6c7/ewah_bool_utils-1.3.0-cp310-cp310-win_amd64.whl", hash = "sha256:714e67ff277d345361ae1bda93c05048dcbd4bd4cdea7bffbecffe3bbbcdf71c", size = 990741, upload-time = "2025-06-27T13:34:20.293Z" },
-    { url = "https://files.pythonhosted.org/packages/31/85/5659e3c099674aa4e52ae834100140e73a20118142bee6e882fe5d3ab9a1/ewah_bool_utils-1.3.0-cp311-abi3-macosx_10_9_x86_64.whl", hash = "sha256:b460dd4c6876b4a80e10c6b71b4c7f6c14de0480f920746c426d91123c05c6a8", size = 391685, upload-time = "2025-06-27T13:34:21.53Z" },
-    { url = "https://files.pythonhosted.org/packages/3f/30/b78f0c1dbabcb89b8617f91cbff2b7e6654574fdcee488dd44f1768d9f69/ewah_bool_utils-1.3.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:0aeef22f9e376347e6d2f50619a115adfeaf0dcb97d4600c9fb11621cc5311b6", size = 366117, upload-time = "2025-06-27T13:34:22.424Z" },
-    { url = "https://files.pythonhosted.org/packages/5d/9e/a2834de5221137e8314a4d98cd75140ab6b4f7f447d6a527d1a07ac96eb5/ewah_bool_utils-1.3.0-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:61ebb598465c791564cfa523b48bbd123840dd003d8e0a4a616a8ab060db91a5", size = 2927912, upload-time = "2025-06-27T13:34:23.629Z" },
-    { url = "https://files.pythonhosted.org/packages/65/4c/b2c2b40dcb5287fcd8538d0448f97cdcc9f6d93c34d02407afc6b77a5a94/ewah_bool_utils-1.3.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:c844d6b210f08a18f1496312ccd5761a6d92700c4f2a622afe21893ea47e98b3", size = 3803752, upload-time = "2025-06-27T13:34:25.039Z" },
-    { url = "https://files.pythonhosted.org/packages/90/65/0dac947ffba66c63051847ad07b79856c97282a27391cec905d4ef286252/ewah_bool_utils-1.3.0-cp311-abi3-win_amd64.whl", hash = "sha256:051f131dd29ee1551a1a6342bfdcfe8ddfccebd64aabfe44ad65d4ebf3477f43", size = 982665, upload-time = "2025-06-27T13:34:26.168Z" },
 ]
 
 [[package]]
@@ -3608,7 +3586,7 @@ resolution-markers = [
 dependencies = [
     { name = "certifi" },
     { name = "cftime" },
-    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and platform_machine != 'ARM64') or (python_full_version < '3.11' and sys_platform != 'win32')" },
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11' and (platform_machine != 'ARM64' or sys_platform != 'win32')" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
@@ -6464,7 +6442,6 @@ version = "4.5.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "cmyt" },
-    { name = "ewah-bool-utils" },
     { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "more-itertools" },
@@ -6479,6 +6456,7 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions", marker = "python_full_version < '3.12'" },
     { name = "unyt" },
+    { name = "yt-spatial-index" },
 ]
 
 [package.optional-dependencies]
@@ -6682,7 +6660,6 @@ requires-dist = [
     { name = "astropy", marker = "extra == 'fits'", specifier = ">=5.0.1" },
     { name = "cartopy", marker = "extra == 'full'", specifier = ">=0.22.0" },
     { name = "cmyt", specifier = ">=1.1.2" },
-    { name = "ewah-bool-utils", specifier = ">=1.2.0,<2" },
     { name = "f90nml", marker = "extra == 'fortran'", specifier = ">=1.1" },
     { name = "firefly", marker = "extra == 'full'", specifier = ">=3.2.0" },
     { name = "h5py", marker = "sys_platform == 'darwin' and extra == 'hdf5'", specifier = "!=3.15.0" },
@@ -6792,6 +6769,7 @@ requires-dist = [
     { name = "yt", extras = ["tipsy"], marker = "extra == 'full'" },
     { name = "yt", extras = ["ytdata"], marker = "extra == 'full'" },
     { name = "yt-idefix", extras = ["hdf5"], marker = "extra == 'idefix'", specifier = ">=2.3.0" },
+    { name = "yt-spatial-index", specifier = ">=0.2.0,<0.3" },
 ]
 provides-extras = ["hdf5", "netcdf4", "fortran", "adaptahop", "ahf", "amrex", "amrvac", "art", "arepo", "artio", "athena", "athena-pp", "boxlib", "cf-radial", "chimera", "chombo", "cholla", "eagle", "enzo-e", "enzo", "exodus-ii", "fits", "flash", "gadget", "gadget-fof", "gamer", "gdf", "gizmo", "halo-catalog", "http-stream", "idefix", "moab", "nc4-cm1", "open-pmd", "owls", "owls-subfind", "parthenon", "quokka", "ramses", "rockstar", "sdf", "stream", "swift", "tipsy", "ytdata", "full", "test"]
 
@@ -6846,6 +6824,26 @@ wheels = [
 [package.optional-dependencies]
 hdf5 = [
     { name = "h5py" },
+]
+
+[[package]]
+name = "yt-spatial-index"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b8/9d/70e28dc8f0595169125b343e59c856bed25506077304ff84a1f4ffb7edb7/yt_spatial_index-0.2.0.tar.gz", hash = "sha256:3b4b60b11db81991c350a88a26e58c56ed9aedae7f4333f6c790ce13546911e0", size = 76455, upload-time = "2026-12-09T15:50:08.601Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/73/a3/1b44cfbaa1bf3d05cdbef2e1c3d9006cb29c8bb366f99e80f96220c0adcb/yt_spatial_index-0.2.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:bb718a11b095a4ee72fc8ac2c2b4774a9bb44327b7b1df9758bcb9de1a946546", size = 465043, upload-time = "2026-12-09T15:50:00.036Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/53/7b95a28c104f07735ff3ac366fd7f4152308647e546a4545a8d03b8d75e4/yt_spatial_index-0.2.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:47188db1fadc8ffc81b0017002c8bf837d30c87d2fa5ebb70232b09568f8e4bc", size = 448641, upload-time = "2026-12-09T15:50:01.111Z" },
+    { url = "https://files.pythonhosted.org/packages/30/67/82c81ee49619c64084f30d343ffc1bb02b24f94468ed64e6b68bc4d589f2/yt_spatial_index-0.2.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f21ea313623a229f3311bfea5e0444515958f14f285f71c3904f281bce0c1a50", size = 468241, upload-time = "2026-12-09T15:50:02.237Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/a3/e9c6ac8f56cac342812496fc99143bd5f5d18a9bc146eeb7aa6efb4dce40/yt_spatial_index-0.2.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:dd68e03279f81161a1bd5adfc15253a3197ef2c90ca607768b16e1fb9e5a680e", size = 515276, upload-time = "2026-12-09T15:50:03.559Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/78/6d3ebfdafbbd2e6e639865f522a628aa170d95ba231f3f03a9473bdc807f/yt_spatial_index-0.2.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:d103b17c35d72d38a3a23fbc00535c3c959c7f2d7b644d37162933502cc9e210", size = 647957, upload-time = "2026-12-09T15:50:04.593Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/3a/7e3787168a9577152967f94ea2edb672c7494400da15497b815248d9bb5f/yt_spatial_index-0.2.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:9d3ef17c23921c03d18bcd9e0b2f32eaf3ca4ea85aa480b8828daa6e5a356215", size = 719882, upload-time = "2026-12-09T15:50:06.144Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/dd/eca4f39e7e92e078eb5cf302196b9f76955b401f3ed57b93a7a9ec7fd72d/yt_spatial_index-0.2.0-cp310-abi3-win_amd64.whl", hash = "sha256:04ca80cfbcc501bfdde3ede82b9e99563f819bfbf642bb875bd28c9a8b5751fd", size = 405415, upload-time = "2026-12-09T15:50:07.467Z" },
 ]
 
 [[package]]
