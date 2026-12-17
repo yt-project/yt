@@ -55,6 +55,7 @@
 --ignore-file=test_data_containers\.py
 --ignore-file=test_fields_pytest\.py
 --ignore-file=test_perspective_matrix\.py
+--ignore-file=test_ramses2\.py
 --ignore-file=test_reference_frame_rotation\.py
 --ignore-file=test_binary_index\.py
 --ignore-file=test_sdf\.py
