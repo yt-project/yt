@@ -196,14 +196,11 @@ def test_octcellindex_neighbours_num_zones():
     morton = get_morton_indices(np.floor((centers - DLE) / dx).astype("uint64"))
     morton.sort()
 
-    for nz in ((2, 2, 2), (2, 3, 4)):
+    for nz in ((1, 1, 1), (2, 2, 2), (2, 3, 4)):
         octree = ParticleOctreeContainer((1, 1, 1), DLE, DRE, num_zones=nz)
         octree.n_ref = 1
         octree.add(morton)
         octree.finalize()
-
-        nzones = nz[0] * nz[1] * nz[2]
-        n_per_oct = (nz[0] + 2) * (nz[1] + 2) * (nz[2] + 2)  # +1 ghost zone each side
 
         selector = AlwaysSelector(None)
         num_octs = selector.count_octs(octree, -1)
@@ -211,6 +208,9 @@ def test_octcellindex_neighbours_num_zones():
 
         # old oct_visitors/containers hardcoded 4**3=64 cells/oct; for nz=(2,3,4) it's really
         # 4*5*6=120. this assertion catches that
+        n_per_oct = (nz[0] + 2) * (nz[1] + 2) * (nz[2] + 2)  # +1 ghost zone each side
         assert_equal(cell_inds.size, num_octs * n_per_oct)
         assert cell_inds.min() >= 0
+
+        nzones = nz[0] * nz[1] * nz[2]
         assert cell_inds.max() <= nzones
