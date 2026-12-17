@@ -50,10 +50,10 @@ def test_hello_world():
         for field in _fields:
             for axis in [0, 1, 2]:
                 for weight_field in [None, ("gas", "density")]:
-                    yield PixelizedProjectionValuesTest(
+                    PixelizedProjectionValuesTest(
                         hello_world, axis, field, weight_field, dobj_name
-                    )
-            yield FieldValuesTest(hello_world, field, dobj_name)
+                    )()
+            FieldValuesTest(hello_world, field, dobj_name)()
         dobj = create_obj(ds, dobj_name)
         s1 = dobj["index", "ones"].sum()
         s2 = sum(mask.sum() for block, mask in dobj.blocks)
@@ -68,7 +68,7 @@ def test_particle_fields():
     dso = [None, ("sphere", ("max", (0.1, "unitary")))]
     for dobj_name in dso:
         for field in _pfields:
-            yield FieldValuesTest(ep_cosmo, field, dobj_name, particle_type=True)
+            FieldValuesTest(ep_cosmo, field, dobj_name, particle_type=True)()
         dobj = create_obj(ds, dobj_name)
         s1 = dobj["index", "ones"].sum()
         s2 = sum(mask.sum() for block, mask in dobj.blocks)

@@ -36,10 +36,10 @@ def test_sizmbhloz():
         for field in _fields:
             for axis in [0, 1, 2]:
                 for weight_field in [None, ("gas", "density")]:
-                    yield PixelizedProjectionValuesTest(
+                    PixelizedProjectionValuesTest(
                         ds, axis, field, weight_field, dobj_name
-                    )
-            yield FieldValuesTest(ds, field, dobj_name)
+                    )()
+            FieldValuesTest(ds, field, dobj_name)()
         dobj = create_obj(ds, dobj_name)
         s1 = dobj["index", "ones"].sum()
         s2 = sum(mask.sum() for block, mask in dobj.blocks)

@@ -26,8 +26,7 @@ def test_jet():
     ds = data_dir_load(jet, kwargs={"units_override": jet_units})
     assert_equal(str(ds), "jet_000002")
     for test in small_patch_amr(ds, _fields_jet):
-        test_jet.__name__ = test.description
-        yield test
+        test()
 
 
 psiDM = "WaveDarkMatter/psiDM_000020"
@@ -39,8 +38,7 @@ def test_psiDM():
     ds = data_dir_load(psiDM)
     assert_equal(str(ds), "psiDM_000020")
     for test in small_patch_amr(ds, _fields_psiDM):
-        test_psiDM.__name__ = test.description
-        yield test
+        test()
 
 
 plummer = "Plummer/plummer_000000"
@@ -52,8 +50,7 @@ def test_plummer():
     ds = data_dir_load(plummer)
     assert_equal(str(ds), "plummer_000000")
     for test in small_patch_amr(ds, _fields_plummer):
-        test_plummer.__name__ = test.description
-        yield test
+        test()
 
 
 mhdvortex = "MHDOrszagTangVortex/Data_000018"
@@ -69,8 +66,7 @@ def test_mhdvortex():
     ds = data_dir_load(mhdvortex)
     assert_equal(str(ds), "Data_000018")
     for test in small_patch_amr(ds, _fields_mhdvortex):
-        test_mhdvortex.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(psiDM)
@@ -97,8 +93,7 @@ def test_jiw():
     ds = data_dir_load(jiw)
     assert_equal(str(ds), "Data_000060")
     for test in small_patch_amr(ds, _fields_jiw):
-        test_jiw.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_ds(jiw, big_data=True)

@@ -88,4 +88,4 @@ def test_displacement_fields():
             def array_func():
                 return mesh.connectivity_coords  # noqa: B023
 
-            yield GenericArrayTest(ds, array_func, 12)
+            GenericArrayTest(ds, array_func, 12)()

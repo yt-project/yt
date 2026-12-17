@@ -18,8 +18,7 @@ def test_sedov_tunnel():
     ds = data_dir_load(sedov)
     assert_equal(str(ds), "sedov_tst_0004")
     for test in small_patch_amr(ds, _fields):
-        test_sedov_tunnel.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")

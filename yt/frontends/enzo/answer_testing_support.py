@@ -33,7 +33,7 @@ class AssertWrapper:
 
 
 def requires_outputlog(path=".", prefix=""):
-    from nose import SkipTest
+    from unittest import SkipTest
 
     def ffalse(func):
         @wraps(func)
