@@ -1206,6 +1206,8 @@ class Dataset(abc.ABC):
             out.append(self.arr(np.empty((len(coords),)), funit))
             for coord_index, coord in enumerate(coords):
                 val = self.point(coord)[field]
+                if len(val) == 0:
+                    raise ValueError(f"No value found at {coord} for {field}")
                 if len(val) > 1:
                     mylog.warning(
                         "Found %d values of %s at %s, using the first.",
@@ -1213,8 +1215,6 @@ class Dataset(abc.ABC):
                         field,
                         coord,
                     )
-                elif len(val) == 0:
-                    raise ValueError(f"No value found at {coord} for {field}")
                 out[field_index][coord_index] = val[0]
         if len(fields) == 1:
             return out[0]
