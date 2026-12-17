@@ -142,7 +142,7 @@ def parse_args(argv=None):
         "--unittests",
         action=argparse.BooleanOptionalAction,
         default=_env_bool("YT_UNITTESTS"),
-        help="run the other_tests jobs (unittests and cookbook) together; default is yes "
+        help="run the other_tests jobs (unittests) together; default is yes "
         "unless real groups are named with --groups (env fallback YT_UNITTESTS)",
     )
     parser.add_argument(
