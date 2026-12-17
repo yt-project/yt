@@ -1253,6 +1253,19 @@ cdef class ParticleBitmap:
             addfile_idx[i] = self.mask_to_files(fmask).astype('uint32')
         return file_idx.astype('uint32'), file_masks, addfile_idx
 
+    def identify_files(self, SelectorObject selector):
+        """Indices of the files whose bitmaps intersect the selector.
+
+        This is the first value returned by identify_file_masks, without
+        building a mask for every selected file and then intersecting each
+        of those against every file (selected x nfiles intersections).
+        """
+        cdef BoolArrayCollection cmask = BoolArrayCollection()
+        cdef ParticleBitmapSelector morton_selector
+        morton_selector = ParticleBitmapSelector(selector, self, ngz=0)
+        morton_selector.fill_masks(cmask)
+        return self.mask_to_files(cmask).astype('uint32')
+
     @cython.boundscheck(False)
     @cython.wraparound(False)
     @cython.cdivision(True)
