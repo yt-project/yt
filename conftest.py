@@ -225,16 +225,11 @@ def _read_answer_groups(config):
     return groups
 
 
-def _relpath(config, path):
-    try:
-        return path.relative_to(config.rootpath).as_posix()
-    except ValueError:
-        return None
-
-
 def _answer_group(item):
+    if not item.path.is_relative_to(item.config.rootpath):
+        return None
     groups = item.config._answer_groups
-    path = _relpath(item.config, item.path)
+    path = item.path.relative_to(item.config.rootpath).as_posix()
     name = getattr(item, "originalname", item.name)
     if getattr(item, "cls", None) is not None:
         name = f"{item.cls.__name__}.{name}"
@@ -322,8 +317,10 @@ def pytest_make_collect_report(collector):
         return (yield)
     finally:
         _use_answer_storage(config._answer_default)
-        if import_storage.get("tainted", False):
-            path = _relpath(config, collector.path)
+        if import_storage.get("tainted", False) and collector.path.is_relative_to(
+            config.rootpath
+        ):
+            path = collector.path.relative_to(config.rootpath).as_posix()
             config._answer_tainted.update(
                 group for (p, _), group in config._answer_groups.items() if p == path
             )
