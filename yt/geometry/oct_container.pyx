@@ -304,6 +304,58 @@ cdef class OctreeContainer:
             oct_id[pi] = o.domain_ind
         return oct_id, all_octs
 
+    @cython.boundscheck(False)
+    @cython.wraparound(False)
+    @cython.cdivision(True)
+    def locate_cells(self, np.float64_t[:, :] positions):
+        """
+        For each position (code_length), find the finest oct containing it
+        and the cell inside that oct. No field data is read.
+
+        Returns
+        -------
+        domains : int32 (N,)
+            1-indexed domain owning the oct (o.domain); -1 if the position is
+            outside the tree.
+        oct_inds : int64 (N,)
+            o.domain_ind, i.e. the index of the oct in this container
+            (same indexing as `domain_ind()` output).
+        cell_ijk : int32 (N, 3)
+            Cell index (i, j, k) inside the oct, in [0, nz[d]).
+        levels : int64 (N,)
+            Oct level (including level_offset).
+        """
+        cdef np.int64_t n = positions.shape[0]
+        cdef np.int64_t ip
+        cdef int d, c
+        cdef Oct *o
+        cdef OctInfo oi
+        cdef np.float64_t pos[3]
+
+        cdef np.ndarray[np.int32_t, ndim=1] domains = np.full(n, -1, dtype="int32")
+        cdef np.ndarray[np.int64_t, ndim=1] oct_inds = np.full(n, -1, dtype="int64")
+        cdef np.ndarray[np.int32_t, ndim=2] cell_ijk = np.full((n, 3), -1, dtype="int32")
+        cdef np.ndarray[np.int64_t, ndim=1] levels = np.full(n, -1, dtype="int64")
+
+        for ip in range(n):
+            for d in range(3):
+                pos[d] = positions[ip, d]
+            o = self.get(pos, &oi)
+            if o == NULL:
+                continue
+            domains[ip] = o.domain
+            oct_inds[ip] = o.domain_ind
+            levels[ip] = oi.level + self.level_offset
+            for d in range(3):
+                # oi.dds is the *cell* width, oi.left_edge the oct's left edge
+                c = <int> floor((pos[d] - oi.left_edge[d]) / oi.dds[d])
+                if c < 0:
+                    c = 0
+                elif c >= self.nz[d]:
+                    c = self.nz[d] - 1
+                cell_ijk[ip, d] = c
+        return domains, oct_inds, cell_ijk, levels
+
     def domain_identify(self, SelectorObject selector):
         cdef np.ndarray[np.uint8_t, ndim=1] domain_mask
         domain_mask = np.zeros(self.num_domains, dtype="uint8")
