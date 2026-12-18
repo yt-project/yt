@@ -3,6 +3,7 @@ import inspect
 import shutil
 import tempfile
 
+import pytest
 from numpy.testing import assert_array_equal, assert_raises
 
 import yt.units as u
@@ -222,6 +223,8 @@ def test_line_callback():
         assert_fname(p.save(prefix)[0])
 
 
+# periodic_ray divides by the zero components of an ortho_ray direction vector
+@pytest.mark.filterwarnings("ignore:invalid value encountered in divide:RuntimeWarning")
 def test_ray_callback():
     with _cleanup_fname() as prefix:
         ax = "z"
@@ -1147,5 +1150,4 @@ def test_axis_manipulations():
             callback_id=n,
             callback_runners=r,
         )
-        test_axis_manipulations.__name__ = test.description
-        yield test
+        test()
