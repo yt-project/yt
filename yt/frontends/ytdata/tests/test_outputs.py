@@ -96,8 +96,8 @@ def test_datacontainer_data():
     sphere_ds = load(full_fn)
     compare_unit_attributes(ds, sphere_ds)
     assert isinstance(sphere_ds, YTDataContainerDataset)
-    yield YTDataFieldTest(full_fn, ("grid", "density"))
-    yield YTDataFieldTest(full_fn, ("all", "particle_mass"))
+    YTDataFieldTest(full_fn, ("grid", "density"))()
+    YTDataFieldTest(full_fn, ("all", "particle_mass"))()
     cr = ds.cut_region(sphere, ['obj["gas", "temperature"] > 1e4'])
     fn = cr.save_as_dataset(fields=[("gas", "temperature")])
     full_fn = os.path.join(tmpdir, fn)
@@ -132,8 +132,8 @@ def test_grid_datacontainer_data():
         cg["all", "particle_position"].shape
         == cg_ds.r["all", "particle_position"].shape
     )
-    yield YTDataFieldTest(full_fn, ("grid", "density"))
-    yield YTDataFieldTest(full_fn, ("all", "particle_mass"))
+    YTDataFieldTest(full_fn, ("grid", "density"))()
+    YTDataFieldTest(full_fn, ("all", "particle_mass"))()
 
     ag = ds.arbitrary_grid(left_edge=[0.25] * 3, right_edge=[0.75] * 3, dims=[16] * 3)
     fn = ag.save_as_dataset(fields=[("gas", "density"), ("all", "particle_mass")])
@@ -141,8 +141,8 @@ def test_grid_datacontainer_data():
     ag_ds = load(full_fn)
     compare_unit_attributes(ds, ag_ds)
     assert isinstance(ag_ds, YTGridDataset)
-    yield YTDataFieldTest(full_fn, ("grid", "density"))
-    yield YTDataFieldTest(full_fn, ("all", "particle_mass"))
+    YTDataFieldTest(full_fn, ("grid", "density"))()
+    YTDataFieldTest(full_fn, ("all", "particle_mass"))()
 
     my_proj = ds.proj(("gas", "density"), "x", weight_field=("gas", "density"))
     frb = my_proj.to_frb(1.0, (800, 800))
@@ -151,7 +151,7 @@ def test_grid_datacontainer_data():
     assert_array_equal(frb["gas", "density"], frb_ds.data["gas", "density"])
     compare_unit_attributes(ds, frb_ds)
     assert isinstance(frb_ds, YTGridDataset)
-    yield YTDataFieldTest(full_fn, ("grid", "density"), geometric=False)
+    YTDataFieldTest(full_fn, ("grid", "density"), geometric=False)()
     os.chdir(curdir)
     if tmpdir != ".":
         shutil.rmtree(tmpdir)
@@ -169,7 +169,7 @@ def test_spatial_data():
     proj_ds = load(full_fn)
     compare_unit_attributes(ds, proj_ds)
     assert isinstance(proj_ds, YTSpatialPlotDataset)
-    yield YTDataFieldTest(full_fn, ("grid", "density"), geometric=False)
+    YTDataFieldTest(full_fn, ("grid", "density"), geometric=False)()
     os.chdir(curdir)
     if tmpdir != ".":
         shutil.rmtree(tmpdir)
@@ -208,9 +208,9 @@ def test_profile_data():
     )
     p1.save()
 
-    yield YTDataFieldTest(full_fn, ("data", "temperature"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "x"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "density"), geometric=False)
+    YTDataFieldTest(full_fn, ("data", "temperature"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "x"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "density"), geometric=False)()
     profile_2d = create_profile(
         ad,
         [("gas", "density"), ("gas", "temperature")],
@@ -233,11 +233,11 @@ def test_profile_data():
     )
     p2.save()
 
-    yield YTDataFieldTest(full_fn, ("data", "density"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "x"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "temperature"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "y"), geometric=False)
-    yield YTDataFieldTest(full_fn, ("data", "cell_mass"), geometric=False)
+    YTDataFieldTest(full_fn, ("data", "density"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "x"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "temperature"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "y"), geometric=False)()
+    YTDataFieldTest(full_fn, ("data", "cell_mass"), geometric=False)()
     os.chdir(curdir)
     if tmpdir != ".":
         shutil.rmtree(tmpdir)
@@ -260,8 +260,8 @@ def test_nonspatial_data():
     array_ds = load(full_fn)
     compare_unit_attributes(ds, array_ds)
     assert isinstance(array_ds, YTNonspatialDataset)
-    yield YTDataFieldTest(full_fn, "region_density", geometric=False)
-    yield YTDataFieldTest(full_fn, "sphere_density", geometric=False)
+    YTDataFieldTest(full_fn, "region_density", geometric=False)()
+    YTDataFieldTest(full_fn, "sphere_density", geometric=False)()
 
     my_data = {"density": YTArray(np.linspace(1.0, 20.0, 10), "g/cm**3")}
     fake_ds = {"current_time": YTQuantity(10, "Myr")}
@@ -270,7 +270,7 @@ def test_nonspatial_data():
     full_fn = os.path.join(tmpdir, fn)
     new_ds = load(full_fn)
     assert isinstance(new_ds, YTNonspatialDataset)
-    yield YTDataFieldTest(full_fn, ("data", "density"), geometric=False)
+    YTDataFieldTest(full_fn, ("data", "density"), geometric=False)()
     os.chdir(curdir)
     if tmpdir != ".":
         shutil.rmtree(tmpdir)
