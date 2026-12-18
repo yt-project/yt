@@ -2,7 +2,7 @@ import numpy as np
 from numpy.testing import assert_equal
 
 import yt
-from yt.testing import fake_random_ds
+from yt.testing import fake_octree_ds, fake_random_ds
 
 
 def setup_module():
@@ -78,3 +78,28 @@ def test_fast_find_field_values_at_points():
     assert_equal(len(ppos_den_vel), 2)
     assert_equal(ppos_den_vel[0], ppos_den)
     assert_equal(ppos_den_vel[1], ppos_vel)
+
+
+def test_find_field_values_at_points_octree():
+    ds = fake_octree_ds()
+    pts = np.array([[0.1, 0.2, 0.3], [0.6, 0.7, 0.8]])
+    vals = ds.find_field_values_at_points(("gas", "density"), pts)
+    expected = [ds.point(p)["gas", "density"][0] for p in pts]
+    assert_equal(vals.d, expected)
+
+
+def test_find_field_values_at_points_sph():
+    # two overlapping particles: the origin is covered by both, (-0.5, 0, 0)
+    # by only the first, and (2, 2, 2) by neither
+    data = {
+        "particle_position_x": (np.array([-0.1, 0.1]), "cm"),
+        "particle_position_y": (np.zeros(2), "cm"),
+        "particle_position_z": (np.zeros(2), "cm"),
+        "particle_mass": (np.ones(2), "g"),
+        "smoothing_length": (np.full(2, 0.5), "cm"),
+        "density": (np.array([1.0, 2.0]), "g/cm**3"),
+    }
+    ds = yt.load_particles(data, length_unit=1.0, bbox=np.array([[-4, 4]] * 3))
+    pts = np.array([[0.0, 0.0, 0.0], [-0.5, 0.0, 0.0], [2.0, 2.0, 2.0]])
+    vals = ds.find_field_values_at_points(("io", "density"), pts)
+    assert_equal(vals.d, [1.0, 1.0, np.nan])

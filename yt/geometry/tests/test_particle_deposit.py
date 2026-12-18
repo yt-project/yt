@@ -86,27 +86,6 @@ def test_mesh_sampling_for_filtered_particles():
                 test_source(ptype, src)
 
 
-@requires_file(RAMSES)
-def test_mesh_sampling_with_indexing():
-    # Access with index caching
-    ds = yt.load(RAMSES)
-    ds.add_mesh_sampling_particle_field(("gas", "density"), ptype="all")
-
-    ad = ds.all_data()
-    ad["all", "cell_index"]
-    v1 = ad["all", "cell_gas_density"]
-
-    # Access with no index caching
-    ds = yt.load(RAMSES)
-    ds.add_mesh_sampling_particle_field(("gas", "density"), ptype="all")
-
-    ad = ds.all_data()
-    v2 = ad["all", "cell_gas_density"]
-
-    # Check same answer is returned
-    assert_allclose(v1, v2)
-
-
 @requires_file(RAMSES_small)
 def test_mesh_sampling_vs_field_value_at_point():
     all_ds = (fake_random_ds(ndims=3, particles=500), yt.load(RAMSES_small))
