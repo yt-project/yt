@@ -115,8 +115,7 @@ def test_particle_projection_answers():
                     decimals,
                     "ParticleProjectionPlot",
                 )
-                test_particle_projection_answers.__name__ = test.description
-                yield test
+                test()
 
 
 @requires_ds(g30, big_data=True)
@@ -136,8 +135,7 @@ def test_particle_offaxis_projection_answers():
         decimals,
         "ParticleProjectionPlot",
     )
-    test_particle_offaxis_projection_answers.__name__ = test.description
-    yield test
+    test()
 
 
 @requires_ds(g30, big_data=True)
@@ -176,8 +174,7 @@ def test_particle_projection_filter():
             decimals,
             "ParticleProjectionPlot",
         )
-        test_particle_projection_filter.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_ds(g30, big_data=True)
@@ -209,8 +206,7 @@ def test_particle_phase_answers():
                 "ParticlePhasePlot",
             )
 
-            test_particle_phase_answers.__name__ = test.description
-            yield test
+            test()
 
 
 class TestParticlePhasePlotSave(unittest.TestCase):

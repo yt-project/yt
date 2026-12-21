@@ -2,7 +2,7 @@ import tempfile
 import time
 
 import numpy as np
-from nose.tools import assert_raises
+import pytest
 
 import yt.utilities.lib.cykdtree as cykdtree
 from yt.utilities.lib.cykdtree.tests import (
@@ -29,7 +29,8 @@ def test_PyKDTree(npts=100, ndim=2, periodic=False, use_sliding_midpoint=False):
 
 def test_PyKDTree_errors():
     pts, le, re, ls = make_points(100, 2)
-    assert_raises(ValueError, cykdtree.PyKDTree, pts, le, re, leafsize=1)
+    with pytest.raises(ValueError):
+        cykdtree.PyKDTree(pts, le, re, leafsize=1)
 
 
 @parametrize(npts=100, ndim=(2, 3), periodic=(False, True))
@@ -48,7 +49,8 @@ def test_search(npts=100, ndim=2, periodic=False):
 def test_search_errors(npts=100, ndim=2):
     pts, le, re, ls = make_points(npts, ndim)
     tree = cykdtree.PyKDTree(pts, le, re, leafsize=ls)
-    assert_raises(ValueError, tree.get, re)
+    with pytest.raises(ValueError):
+        tree.get(re)
 
 
 @parametrize(periodic=(False, True))

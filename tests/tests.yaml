@@ -236,6 +236,7 @@ other_tests:
      - "--ignore-file=test_offaxisprojection_pytestonly\\.py"
      - "--ignore-file=test_sph_pixelization_pytestonly\\.py"
      - "--ignore-file=test_image_writer_pytestonly\\.py"
+     - "--ignore-file=test_funcs_pytest_only\\.py"
      - "--ignore-file=test_cf_radial_pytest\\.py"
      - "--ignore-file=test_fields_pytest\\.py"
      - "--ignore-file=test_perspective_matrix\\.py"
