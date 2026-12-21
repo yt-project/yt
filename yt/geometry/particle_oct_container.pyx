@@ -19,6 +19,7 @@ from ewah_bool_utils.ewah_bool_array cimport (
 from libc.math cimport ceil, log2
 from libc.stdlib cimport free, malloc
 from libcpp.map cimport map as cmap
+from libcpp.algorithm cimport sort as csort
 from libcpp.vector cimport vector
 
 import numpy as np
@@ -428,7 +429,11 @@ cdef class ParticleBitmap:
     cdef public np.uint64_t nfiles
     cdef public np.int32_t index_order1
     cdef public np.int32_t index_order2
-    cdef public object masks
+    # Build-only state (see _begin_build/_end_build): scratch space for
+    # building one file's coarse bitmap at a time.  None outside a build.
+    cdef np.uint8_t[:] _coarse_scratch
+    cdef vector[np.uint64_t] _coarse_touched
+    cdef np.int64_t _coarse_scratch_file
     cdef public object particle_counts
     cdef public object counts
     cdef public object max_count
@@ -471,11 +476,11 @@ cdef class ParticleBitmap:
         self._used_mi2 = 0
         self.index_order1 = index_order1
         self._update_mi2(index_order2)
-        # This will be an on/off flag for which morton index values are touched
-        # by particles.
-        # This is the simple way, for now.
-        self.masks = np.zeros((1 << (index_order1 * 3), nfiles), dtype="uint8")
-        self.particle_counts = np.zeros(1 << (index_order1 * 3), dtype="uint64")
+        # Build-only state is allocated by _begin_build and released by
+        # _end_build, so loading an index from a cache never allocates it.
+        self._coarse_scratch = None
+        self._coarse_scratch_file = -1
+        self.particle_counts = None
         self.bitmasks = FileBitmasks(self.nfiles)
         self.collisions = BoolArrayCollection()
         hash_data = bytearray()
@@ -560,11 +565,24 @@ cdef class ParticleBitmap:
         cdef np.uint8_t PER[3]
         cdef np.float64_t dds[3]
         cdef np.float64_t radius
-        cdef np.uint8_t[:] mask = self.masks[:, file_id]
-        cdef np.uint64_t[:] particle_counts = self.particle_counts
+        cdef np.uint8_t[:] mask
+        cdef np.uint64_t[:] particle_counts
         cdef np.uint64_t msize = (1 << (self.index_order1 * 3))
         cdef int axiter[3][2]
         cdef np.float64_t axiterv[3][2]
+        if self._coarse_scratch is None:
+            self._begin_build()
+        mask = self._coarse_scratch
+        particle_counts = self.particle_counts
+        # A file may be indexed in several calls (one per particle type), but
+        # it must be finalized before the next file starts.
+        if (self._coarse_scratch_file != -1 and
+                self._coarse_scratch_file != <np.int64_t> file_id):
+            raise RuntimeError(
+                f"Coarse index for file {self._coarse_scratch_file} must be "
+                "finalized with _set_coarse_index_data_file before indexing "
+                f"file {file_id}.")
+        self._coarse_scratch_file = file_id
         # Copy over things for this file (type cast necessary?)
         for i in range(3):
             LE[i] = self.left_edge[i]
@@ -587,7 +605,9 @@ cdef class ParticleBitmap:
             if skip == 1: continue
             mi = bounded_morton_split_dds(ppos[0], ppos[1], ppos[2], LE,
                                           dds, mi_split)
-            mask[mi] = 1
+            if mask[mi] == 0:
+                mask[mi] = 1
+                self._coarse_touched.push_back(mi)
             particle_counts[mi] += 1
             # Expand mask by softening
             if hsml is None:
@@ -629,13 +649,17 @@ cdef class ParticleBitmap:
                             for yex in range(bounds[0][1], bounds[1][1] + 1):
                                 for zex in range(bounds[0][2], bounds[1][2] + 1):
                                     miex = encode_morton_64bit(xex, yex, zex)
-                                    mask[miex] = 1
-                                    particle_counts[miex] += 1
+                                    # Check before writing: bounds checking
+                                    # is disabled in this function.
                                     if miex >= msize:
                                         raise IndexError(
                                             "Index for a softening region "
                                             f"({miex}) exceeds "
                                             f"max ({msize})")
+                                    if mask[miex] == 0:
+                                        mask[miex] = 1
+                                        self._coarse_touched.push_back(miex)
+                                    particle_counts[miex] += 1
 
     @cython.boundscheck(False)
     @cython.wraparound(False)
@@ -646,14 +670,82 @@ cdef class ParticleBitmap:
     @cython.boundscheck(False)
     @cython.wraparound(False)
     @cython.cdivision(True)
-    cdef void __set_coarse_index_data_file(self, np.uint64_t file_id):
-        cdef np.int64_t i
+    cdef void __set_coarse_index_data_file(self, np.uint64_t file_id) except *:
+        cdef size_t i
+        cdef np.uint64_t mi
         cdef FileBitmasks bitmasks = self.bitmasks
-        cdef np.ndarray[np.uint8_t, ndim=1] mask = self.masks[:,file_id]
-        # Add in order
-        for i in range(mask.shape[0]):
-            if mask[i] == 1:
-                bitmasks._set_coarse(file_id, i)
+        cdef np.uint8_t[:] mask
+        if self._coarse_scratch_file == -1:
+            # Nothing was indexed since the last finalize (a file with no
+            # particles, or a repeated call); there is nothing to add.
+            return
+        if self._coarse_scratch_file != <np.int64_t> file_id:
+            raise RuntimeError(
+                f"Coarse index in progress is for file "
+                f"{self._coarse_scratch_file}, not {file_id}.")
+        mask = self._coarse_scratch
+        # EWAH bitmaps must be filled in ascending order.
+        csort(self._coarse_touched.begin(), self._coarse_touched.end())
+        for i in range(self._coarse_touched.size()):
+            mi = self._coarse_touched[i]
+            bitmasks._set_coarse(file_id, mi)
+            mask[mi] = 0
+        self._coarse_touched.clear()
+        self._coarse_scratch_file = -1
+
+    def _begin_build(self):
+        """Allocate state needed only while building the index.
+
+        _coarse_scratch holds a byte per coarse cell to deduplicate the cells
+        one file touches; _coarse_touched records those cells so they can be
+        sorted (EWAH requires ascending insertion) and cleared without a scan
+        of every cell.  particle_counts (particles per coarse cell, including
+        smoothing-length spread) is read by the refined index.  None of this
+        depends on the number of files.
+        """
+        ncoarse = 1 << (self.index_order1 * 3)
+        self._coarse_scratch = np.zeros(ncoarse, dtype="uint8")
+        self._coarse_touched.clear()
+        self._coarse_scratch_file = -1
+        self.particle_counts = np.zeros(ncoarse, dtype="uint64")
+
+    def _end_build(self):
+        """Release build-only state once the refined index is complete."""
+        if self._coarse_scratch_file != -1:
+            raise RuntimeError(
+                f"Coarse index for file {self._coarse_scratch_file} was never "
+                "finalized.")
+        self._coarse_scratch = None
+        self._coarse_touched.clear()
+        self._coarse_touched.shrink_to_fit()
+        self.particle_counts = None
+
+    def _coarse_collision_flags(self):
+        """Byte per coarse cell: 1 where at least two files' coarse bitmaps
+        overlap.  Valid after find_collisions_coarse, which stores those cells
+        in the refinement bitmap of self.collisions (its coarse bitmap holds
+        the union of all occupied cells)."""
+        cdef np.ndarray[np.uint8_t, ndim=1] flags
+        cdef ewah_bool_array *refn = <ewah_bool_array *> self.collisions.ewah_refn
+        cdef ewah_bool_iterator *iter_set = new ewah_bool_iterator(refn[0].begin())
+        cdef ewah_bool_iterator *iter_end = new ewah_bool_iterator(refn[0].end())
+        flags = np.zeros(1 << (self.index_order1 * 3), dtype="uint8")
+        try:
+            while iter_set[0] != iter_end[0]:
+                flags[dereference(iter_set[0])] = 1
+                preincrement(iter_set[0])
+        finally:
+            del iter_set
+            del iter_end
+        return flags
+
+    def _dump_file_bitmask(self, np.uint32_t ifile):
+        """Serialized coarse+refined bitmap for one file."""
+        return self.bitmasks._dumps(ifile)
+
+    def _load_file_bitmask(self, np.uint32_t ifile, bytes s):
+        """Replace one file's bitmap with a serialized one."""
+        return self.bitmasks._loads(ifile, s)
 
     @cython.boundscheck(False)
     @cython.wraparound(False)
