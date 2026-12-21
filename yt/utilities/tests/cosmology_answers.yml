@@ -10,28 +10,28 @@ functions:
       open: 0.21926450482675733}
     args: [1]
   angular_diameter_distance:
-    answers: {EdS: -47.63859400006291, LCDM: 74.71628440466395, omega_radiation: 74.61156201248941,
-      open: 114.42229537588507}
+    answers: {EdS: -47.65300044321677, LCDM: 74.7062902639264, omega_radiation: 74.60154098039722,
+      open: 114.44132850096645}
     args: [1, 2]
     units: Mpc
   angular_scale:
-    answers: {EdS: -47.63859400006291, LCDM: 74.71628440466395, omega_radiation: 74.61156201248941,
-      open: 114.42229537588507}
+    answers: {EdS: -47.65300044321677, LCDM: 74.7062902639264, omega_radiation: 74.60154098039722,
+      open: 114.44132850096645}
     args: [1, 2]
     units: Mpc/radian
   comoving_radial_distance:
-    answers: {EdS: 1111.3289801408714, LCDM: 1875.857637458183, omega_radiation: 1875.4640874252457,
-      open: 1448.958605095395}
+    answers: {EdS: 1111.429248372937, LCDM: 1876.033269137047, omega_radiation: 1875.6396652438027,
+      open: 1449.0959024176846}
     args: [1, 2]
     units: Mpc
   comoving_transverse_distance:
-    answers: {EdS: 1111.3289801408714, LCDM: 1875.857637458183, omega_radiation: 1875.4640874252457,
-      open: 1468.3857559045264}
+    answers: {EdS: 1111.429248372937, LCDM: 1876.033269137047, omega_radiation: 1875.6396652438027,
+      open: 1468.5285910110756}
     args: [1, 2]
     units: Mpc
   comoving_volume:
-    answers: {EdS: 5.749320615429804, LCDM: 27.64956077763837, omega_radiation: 27.632162011458195,
-      open: 82.84024895030079}
+    answers: {EdS: 5.750876931076753, LCDM: 27.65732777450015, omega_radiation: 27.639923368723704,
+      open: 82.84995665729562}
     args: [1, 2]
     units: Gpc**3
   critical_density:
@@ -57,18 +57,18 @@ functions:
       open: 0.43852900965351466}
     args: [1]
   lookback_time:
-    answers: {EdS: 1500.1343648374723, LCDM: 2524.828936828046, omega_radiation: 2524.3141825048465,
-      open: 1949.3932768737345}
+    answers: {EdS: 1500.2433774590183, LCDM: 2525.0198853402935, omega_radiation: 2524.505072459631,
+      open: 1949.5425478913276}
     args: [1, 2]
     units: Myr
   luminosity_distance:
-    answers: {EdS: 5842.669112528931, LCDM: 8931.175468218224, omega_radiation: 8929.836295237686,
-      open: 8369.418267416617}
+    answers: {EdS: 5843.064291116636, LCDM: 8931.928628817086, omega_radiation: 8930.58910505739,
+      open: 8370.340015782233}
     args: [1, 2]
     units: Mpc
   path_length:
-    answers: {EdS: 1.5782728314065704, LCDM: 2.679181396559161, omega_radiation: 2.6785873459658784,
-      open: 2.0714508064868244}
+    answers: {EdS: 1.5784835319195534, LCDM: 2.679550463451776, omega_radiation: 2.678956299678136,
+      open: 2.0717393187668045}
     args: [1, 2]
   path_length_function:
     answers: {EdS: 1.414213562373095, LCDM: 2.2718473369882597, omega_radiation: 2.2715542521212737,
