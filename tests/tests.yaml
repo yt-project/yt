@@ -243,5 +243,3 @@ other_tests:
      - "--ignore-file=test_reference_frame_rotation\\.py"
      - "--ignore-file=test_binary_index\\.py"
      - "--ignore-file=test_sdf\\.py"
-  cookbook:
-     - 'doc/source/cookbook/tests/test_cookbook.py'

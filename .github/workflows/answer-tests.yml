@@ -12,10 +12,10 @@ on:
       tests:
         description: "Which tests to run"
         type: choice
-        options: [all, unit, answer]
+        options: [all, unit, answer, cookbook]
         default: all
       pytest_args:
-        description: "pytest arguments: a directory, file, file::test or 'yt -k name', split on whitespace with no quoting (blank = yt)"
+        description: "pytest arguments for the unit and answer runs: a directory, file, file::test or 'yt -k name', split on whitespace with no quoting (blank = yt)"
         required: false
       store_missing:
         description: "Before the answer tests, generate and keep answers for groups that have none (they become the baseline)"
@@ -103,7 +103,7 @@ jobs:
 
       # Unit and answer tests need separate runs: --with-answer-testing skips every unit test.
       - name: Run unit tests
-        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'answer' }}
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && (inputs.tests == 'all' || inputs.tests == 'unit') }}
         env:
           PYTEST_ARGS: ${{ inputs.pytest_args }}
         run: |
@@ -115,7 +115,7 @@ jobs:
       # already have answers are left alone. A comparison against a missing store leaves an
       # empty one behind, so an empty store counts as missing.
       - name: Store missing answers
-        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'unit' && inputs.store_missing }}
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && (inputs.tests == 'all' || inputs.tests == 'answer') && inputs.store_missing }}
         run: |
           cat > "${RUNNER_TEMP}/store_missing.py" <<'EOF'
           import os
@@ -200,7 +200,7 @@ jobs:
 
       # Do not pass --answer-store through pytest_args: it would overwrite the stored baselines.
       - name: Run answer tests
-        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'unit' }}
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && (inputs.tests == 'all' || inputs.tests == 'answer') }}
         env:
           PYTEST_ARGS: ${{ inputs.pytest_args }}
         run: |
@@ -208,6 +208,13 @@ jobs:
           uv run --no-sync pytest "${args[@]}" --with-answer-testing --answer-big-data \
             --local-dir="${YT_TEST_DATA_DIR}/answers" \
             -ra --color=yes --junitxml=pytest-answer.xml
+
+      # The recipes live outside yt/, so neither run above collects them.
+      - name: Run cookbook recipes
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && (inputs.tests == 'all' || inputs.tests == 'cookbook') }}
+        run: |
+          uv run --no-sync pytest doc/source/cookbook/tests/test_cookbook.py \
+            -ra --color=yes --junitxml=pytest-cookbook.xml
 
       - name: Upload xunit results
         if: always()
