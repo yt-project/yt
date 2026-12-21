@@ -54,7 +54,7 @@ class OWLSDataset(GadgetHDF5Dataset):
                 fext = os.path.splitext(fname)[-1]
                 if (
                     (".0" in f)
-                    and (fext not in {".ewah", ".kdtree"})
+                    and (fext not in {".ewah", ".kdtree", ".ysi"})
                     and os.path.isfile(fname)
                 ):
                     valid_files.append(fname)
