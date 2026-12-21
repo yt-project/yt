@@ -7,7 +7,6 @@ from datetime import datetime
 from subprocess import PIPE, Popen
 
 import numpy as np
-from nose.tools import nottest
 
 
 def assert_less_equal(x, y):
@@ -94,10 +93,9 @@ def parametrize(**pargs):
             return wrapped
 
         def func_param(*args, **kwargs):
-            out = []
+            # pytest requires test functions to return None
             for ipargs in iter_dict(pargs):
-                out.append(pfunc(ipargs)(*args, **kwargs))
-            return out
+                pfunc(ipargs)(*args, **kwargs)
 
         func_param.__name__ = func.__name__
 
@@ -125,7 +123,6 @@ left_neighbors_x_periodic = [[3], [0], [1], [2], [6], [6, 7], [4, 5], [5]]
 left_neighbors_y_periodic = [[5], [5, 7], [7], [7], [0, 1], [4], [1, 2, 3], [6]]
 
 
-@nottest
 def make_points_neighbors(periodic=False):
     ndim = 2
     npts = 50
@@ -152,7 +149,9 @@ def make_points_neighbors(periodic=False):
     return pts, left_edge, right_edge, leafsize, ln, rn
 
 
-@nottest
+make_points_neighbors.__test__ = False
+
+
 def make_points(npts, ndim, leafsize=10, distrib="rand", seed=100):
     ndim = int(ndim)
     npts = int(npts)
@@ -186,7 +185,9 @@ def make_points(npts, ndim, leafsize=10, distrib="rand", seed=100):
     return pts, left_edge, right_edge, leafsize
 
 
-@nottest
+make_points.__test__ = False
+
+
 def run_test(
     npts,
     ndim,
@@ -256,3 +257,6 @@ def run_test(
             # ps.sort_stats(sort_key).print_callers(5)
             print(f"{t1 - t0} s according to 'time'")
         return ps
+
+
+run_test.__test__ = False

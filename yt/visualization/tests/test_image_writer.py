@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 import numpy as np
-from nose.tools import assert_raises
+import pytest
 from numpy.testing import assert_equal
 
 from yt.testing import fake_random_ds
@@ -65,10 +65,10 @@ class TestImageWriter(unittest.TestCase):
         png_str_trans = write_bitmap(image_trans, None, transpose=True)
         assert_equal(png_str, png_str_trans)
 
-        with assert_raises(RuntimeError) as ex:
+        with pytest.raises(RuntimeError) as ex:
             write_bitmap(np.ones([16, 16]), None)
         desired = "Expecting image array of shape (N,M,3) or (N,M,4), received (16, 16)"
-        assert_equal(str(ex.exception)[:50], desired[:50])
+        assert_equal(str(ex.value)[:50], desired[:50])
 
     def test_apply_colormap(self):
         x = np.array(np.random.randint(0, 256, size=(10, 10)), dtype="uint8")

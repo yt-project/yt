@@ -5,7 +5,7 @@ import unittest
 
 import matplotlib.pyplot as plt
 import numpy as np
-from nose.tools import assert_raises
+import pytest
 from numpy.testing import assert_almost_equal, assert_equal
 
 from yt import make_colormap, show_colormaps
@@ -29,13 +29,13 @@ class TestColorMaps(unittest.TestCase):
         show_colormaps(subset="yt_native", filename="yt_color_maps.png")
 
         # Test for non-existent color map
-        with assert_raises(AttributeError) as ex:
+        with pytest.raises(AttributeError) as ex:
             show_colormaps(subset="unknown", filename="yt_color_maps.png")
         desired = (
             "show_colormaps requires subset attribute to be 'all', "
             "'yt_native', or a list of valid colormap names."
         )
-        assert_equal(str(ex.exception), desired)
+        assert_equal(str(ex.value), desired)
 
     @requires_backend("Agg")
     def test_make_colormap(self):
