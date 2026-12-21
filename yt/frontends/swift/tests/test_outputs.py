@@ -3,6 +3,7 @@ from numpy.testing import assert_almost_equal
 
 from yt import load
 from yt.frontends.swift.api import SwiftDataset
+from yt.funcs import just_one
 from yt.testing import ParticleSelectionComparison, requires_file, requires_module
 from yt.utilities.on_demand_imports import _h5py as h5py
 
@@ -31,8 +32,10 @@ def test_non_cosmo_dataset():
     # and then converting to proper coordinates
     units = fh["Units"]
     units = dict(units.attrs)
-    density_factor = float(units["Unit mass in cgs (U_M)"])
-    density_factor /= float(units["Unit length in cgs (U_L)"]) ** 3
+    density_factor = float(just_one(units["Unit mass in cgs (U_M)"], strict=True))
+    density_factor /= (
+        float(just_one(units["Unit length in cgs (U_L)"], strict=True)) ** 3
+    )
 
     # now load the raw density and coordinates
     raw_density = part_data["Density"][:].astype("float64") * density_factor
@@ -79,13 +82,15 @@ def test_cosmo_dataset():
     # and then converting to proper coordinates
     units = fh["Units"]
     units = dict(units.attrs)
-    density_factor = float(units["Unit mass in cgs (U_M)"])
-    density_factor /= float(units["Unit length in cgs (U_L)"]) ** 3
+    density_factor = float(just_one(units["Unit mass in cgs (U_M)"], strict=True))
+    density_factor /= (
+        float(just_one(units["Unit length in cgs (U_L)"], strict=True)) ** 3
+    )
 
     # add the redshift factor
     header = fh["Header"]
     header = dict(header.attrs)
-    density_factor *= (1.0 + float(header["Redshift"])) ** 3
+    density_factor *= (1.0 + float(just_one(header["Redshift"], strict=True))) ** 3
 
     # now load the raw density and coordinates
     raw_density = part_data["Density"][:].astype("float64") * density_factor

@@ -1,6 +1,6 @@
 import os
 
-from nose.tools import assert_raises
+import pytest
 from numpy.testing import assert_equal
 
 from yt.funcs import (
@@ -21,13 +21,13 @@ def test_validate_axis():
     ds = fake_amr_ds(geometry="cylindrical")
     ds.slice("Theta", 0.25)
 
-    with assert_raises(TypeError) as ex:
+    with pytest.raises(TypeError) as ex:
         # default geometry is cartesian
         ds = fake_amr_ds()
         ds.slice("r", 0.25)
     desired = "Expected axis to be any of [0, 1, 2, 'x', 'y', 'z', 'X', 'Y', 'Z'], received 'r'"
 
-    actual = str(ex.exception)
+    actual = str(ex.value)
     assert actual == desired
 
 
@@ -35,13 +35,13 @@ def test_validate_center():
     validate_center("max")
     validate_center("MIN_")
 
-    with assert_raises(TypeError) as ex:
+    with pytest.raises(TypeError) as ex:
         validate_center("avg")
     desired = (
         "Expected 'center' to be in ['c', 'center', 'm', 'max', 'min'] "
         "or the prefix to be 'max_'/'min_', received 'avg'."
     )
-    assert_equal(str(ex.exception), desired)
+    assert_equal(str(ex.value), desired)
 
     validate_center(YTQuantity(0.25, "cm"))
     validate_center([0.25, 0.25, 0.25])
@@ -50,7 +50,7 @@ def test_validate_center():
         def __init__(self, center):
             self.center = center
 
-    with assert_raises(TypeError) as ex:
+    with pytest.raises(TypeError) as ex:
         validate_center(CustomCenter(10))
     desired = (
         "Expected 'center' to be a numeric object of type "
@@ -58,7 +58,7 @@ def test_validate_center():
         "'yt.tests.test_funcs.test_validate_center.<locals>."
         "CustomCenter'."
     )
-    assert_equal(str(ex.exception)[:50], desired[:50])
+    assert_equal(str(ex.value)[:50], desired[:50])
 
 
 def test_just_one():
@@ -118,10 +118,10 @@ def test_simple_download_file():
         except FileNotFoundError:
             pass
 
-    with assert_raises(RuntimeError) as ex:
+    with pytest.raises(RuntimeError) as ex:
         simple_download_file("http://yt-project.org/404", "simple-download-file")
 
     desired = "Attempt to download file from http://yt-project.org/404 failed with error 404: Not Found."
-    actual = str(ex.exception)
+    actual = str(ex.value)
     assert actual == desired
     assert not os.path.exists("simple-download-file")
