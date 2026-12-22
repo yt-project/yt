@@ -1028,10 +1028,12 @@ def fake_random_sph_ds(
     return ds
 
 
-def construct_octree_mask(prng=RandomState(0x1D3D3D3), refined=None):  # noqa B008
+def construct_octree_mask(prng=None, refined=None):
     # Implementation taken from url:
     # http://docs.hyperion-rt.org/en/stable/advanced/indepth_oct.html
 
+    if prng is None:
+        prng = RandomState(0x1D3D3D3)
     if refined in (None, True):
         refined = [True]
     if not refined:
@@ -1054,7 +1056,7 @@ def construct_octree_mask(prng=RandomState(0x1D3D3D3), refined=None):  # noqa B0
 
 
 def fake_octree_ds(
-    prng=RandomState(0x4D3D3D3),  # noqa B008
+    prng=None,
     refined=None,
     quantities=None,
     bbox=None,
@@ -1069,7 +1071,63 @@ def fake_octree_ds(
     partial_coverage=1,
     unit_system="cgs",
 ):
+    """Create a stream octree dataset with a randomly refined mesh.
+
+    The refinement mask is built with ``construct_octree_mask``, which
+    refines each cell with a probability of 0.12, and the result is loaded
+    with ``yt.loaders.load_octree``.
+
+    Parameters
+    ----------
+    prng : numpy.random.RandomState, optional
+        Random number generator used to build the refinement mask and the
+        default field values. If None, a new ``RandomState(0x4D3D3D3)`` is
+        created on each call, so every call with the default returns the
+        same dataset. Pass a generator to get a different realization.
+    refined : list of bool or bool, optional
+        Initial refinement mask passed to ``construct_octree_mask``. None or
+        True refines the root oct, and any other falsy value leaves it
+        unrefined. A non-empty list is extended in place. Default: None.
+    quantities : dict, optional
+        Field data passed to ``load_octree``. Each value must be an array
+        with one entry per leaf cell, or a callable with no arguments that
+        returns one. If None, random ``("gas", "density")`` and
+        ``("gas", "velocity_x")`` to ``("gas", "velocity_z")`` fields with
+        values in [0, 1) are created, with ``velocity_z`` as a callable.
+    bbox : array_like (xdim:zdim, LE:RE), optional
+        Size of the computational domain in units of length. Default: None.
+    sim_time : float, optional
+        The simulation time in seconds. Default: 0.0.
+    length_unit : str, optional
+        Unit to use for lengths. Defaults to unitless.
+    mass_unit : str, optional
+        Unit to use for masses. Defaults to unitless.
+    time_unit : str, optional
+        Unit to use for times. Defaults to unitless.
+    velocity_unit : str, optional
+        Unit to use for velocities. Defaults to unitless.
+    magnetic_unit : str, optional
+        Unit to use for magnetic fields. Defaults to unitless.
+    periodicity : tuple of bool, optional
+        Whether the domain is periodic along each axis.
+        Default: (True, True, True).
+    num_zones : int, optional
+        The number of zones along each dimension in an oct. Default: 2.
+    partial_coverage : int, optional
+        If 1, an oct can be refined cell-by-cell; if 0, all 8 cells of an
+        oct are refined together. Default: 1.
+    unit_system : str, optional
+        The unit system of the dataset. Default: "cgs".
+
+    Returns
+    -------
+    StreamOctreeDataset
+        The loaded octree dataset.
+    """
     from yt.loaders import load_octree
+
+    if prng is None:
+        prng = RandomState(0x4D3D3D3)
 
     octree_mask = np.asarray(
         construct_octree_mask(prng=prng, refined=refined), dtype=np.uint8

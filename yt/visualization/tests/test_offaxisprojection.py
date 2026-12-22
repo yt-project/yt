@@ -202,7 +202,12 @@ def test_field_cut_off_axis_octree():
     cut = ds.all_data().cut_region('obj["gas", "density"]>0.5')
     p1 = OffAxisProjectionPlot(ds, [1, 0, 0], ("gas", "density"))
     p2 = OffAxisProjectionPlot(ds, [1, 0, 0], ("gas", "density"), data_source=cut)
-    assert_equal(p2.frb["gas", "density"].min() == 0.0, True)  # Lots of zeros
+    # p2 pixels can only be <= p1 pixels, include a small buffer to account for roundoff
+    # differences on the different code paths
+    np.testing.assert_array_less(
+        p2.frb["gas", "density"], p1.frb["gas", "density"] * (1 + 1e-12)
+    )
+    # check that at least one pixel differs
     assert_equal((p1.frb["gas", "density"] == p2.frb["gas", "density"]).all(), False)
     p3 = OffAxisSlicePlot(ds, [1, 0, 0], ("gas", "density"))
     p4 = OffAxisSlicePlot(ds, [1, 0, 0], ("gas", "density"), data_source=cut)
