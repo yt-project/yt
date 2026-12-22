@@ -384,15 +384,14 @@ class ParticleIndex(Index):
             if isinstance(dobj, ParticleContainer):
                 dobj._chunk_info = [dobj]
             else:
-                # TODO: only return files
                 if getattr(dobj.selector, "is_all_data", False):
                     nfiles = self.regions.nfiles
                     dfi = np.arange(nfiles)
                 else:
-                    dfi, file_masks, addfi = self.regions.identify_file_masks(
-                        dobj.selector
-                    )
-                    nfiles = len(file_masks)
+                    # Only the selected file indices are needed here; the
+                    # per-file masks from identify_file_masks were discarded.
+                    dfi = self.regions.identify_files(dobj.selector)
+                    nfiles = len(dfi)
                 dobj._chunk_info = [None for _ in range(nfiles)]
 
                 # The following was moved here from ParticleContainer in order
