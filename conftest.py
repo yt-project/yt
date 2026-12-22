@@ -3,10 +3,11 @@ import shutil
 import sys
 import tempfile
 from collections import defaultdict
+from dataclasses import dataclass
 from importlib.metadata import version
 from importlib.util import find_spec
 from pathlib import Path
-from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 import yaml
@@ -21,6 +22,9 @@ from yt.utilities.answer_testing.testing_utilities import (
     _streamline_for_io,
     data_dir_load,
 )
+
+if TYPE_CHECKING:
+    from yt.utilities.answer_testing.framework import AnswerTestLocalStorage
 
 NUMPY_VERSION = Version(version("numpy"))
 PILLOW_VERSION = Version(version("Pillow"))
@@ -236,6 +240,22 @@ def _answer_group(item):
     return groups.get((path, name))
 
 
+@dataclass
+class _AnswerOptions:
+    answer_name: str | None
+    store_results: bool
+    local_results: bool
+    big_data: bool
+    output_dir: str
+
+
+@dataclass
+class _AnswerStorage:
+    result_storage: defaultdict[str, dict]
+    reference_storage: "AnswerTestLocalStorage"
+    options: _AnswerOptions
+
+
 class _AnswerGroup:
     # what AnswerTesting.configure sets up for one nose process
     def __init__(self, config, group):
@@ -244,7 +264,7 @@ class _AnswerGroup:
         store = config.getoption("--answer-store")
         self.name = f"py{sys.version_info.major}{sys.version_info.minor}_{group}"
         self.path = os.path.join(_local_dir(config), self.name, self.name)
-        self.options = SimpleNamespace(
+        self.options = _AnswerOptions(
             answer_name=self.name,
             store_results=store,
             local_results=True,
@@ -270,10 +290,10 @@ def _configure_nose_style_answer_testing(config):
     framework.AnswerTestingTest.result_storage = defaultdict(dict)
     # tests that are not in tests.yaml get no answer name, as under
     # nose without --answer-name
-    config._answer_default = SimpleNamespace(
+    config._answer_default = _AnswerStorage(
         result_storage=framework.AnswerTestingTest.result_storage,
         reference_storage=framework.AnswerTestLocalStorage(None, None),
-        options=SimpleNamespace(
+        options=_AnswerOptions(
             answer_name=None,
             store_results=config.getoption("--answer-store"),
             local_results=True,
@@ -307,7 +327,7 @@ def pytest_make_collect_report(collector):
         return (yield)
     import_storage = defaultdict(dict)
     _use_answer_storage(
-        SimpleNamespace(
+        _AnswerStorage(
             result_storage=import_storage,
             reference_storage=config._answer_default.reference_storage,
             options=config._answer_default.options,
