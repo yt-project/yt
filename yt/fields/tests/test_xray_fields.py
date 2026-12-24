@@ -34,8 +34,7 @@ def test_sloshing_apec():
     ds = data_dir_load(sloshing, kwargs={"default_species_fields": "ionized"})
     fields = add_xray_emissivity_field(ds, 0.5, 7.0, table_type="apec", metallicity=0.3)
     for test in check_xray_fields(ds, fields):
-        test_sloshing_apec.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_ds(d9p, big_data=True)
@@ -52,8 +51,7 @@ def test_d9p_cloudy():
     )
     for test in check_xray_fields(ds, fields):
         test.suffix = "current_redshift"
-        test_d9p_cloudy.__name__ = test.description + test.suffix
-        yield test
+        test()
 
 
 @requires_ds(d9p, big_data=True)
@@ -69,5 +67,4 @@ def test_d9p_cloudy_local():
     )
     for test in check_xray_fields(ds, fields):
         test.suffix = "dist_1Mpc"
-        test_d9p_cloudy_local.__name__ = test.description + test.suffix
-        yield test
+        test()
