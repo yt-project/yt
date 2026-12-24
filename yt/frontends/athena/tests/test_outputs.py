@@ -28,8 +28,7 @@ def test_cloud():
     ds = data_dir_load(cloud)
     assert_equal(str(ds), "Cloud.0050")
     for test in small_patch_amr(ds, _fields_cloud):
-        test_cloud.__name__ = test.description
-        yield test
+        test()
 
 
 _fields_blast = (
@@ -46,8 +45,7 @@ def test_blast():
     ds = data_dir_load(blast)
     assert_equal(str(ds), "Blast.0100")
     for test in small_patch_amr(ds, _fields_blast):
-        test_blast.__name__ = test.description
-        yield test
+        test()
 
 
 uo_blast = {
@@ -85,8 +83,7 @@ def test_stripping():
     ds = data_dir_load(stripping, kwargs={"units_override": uo_stripping})
     assert_equal(str(ds), "rps.0062")
     for test in small_patch_amr(ds, _fields_stripping):
-        test_stripping.__name__ = test.description
-        yield test
+        test()
 
 
 sloshing = "MHDSloshing/virgo_low_res.0054.vtk"

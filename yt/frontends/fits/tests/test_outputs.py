@@ -24,8 +24,7 @@ def test_grs():
     ds = data_dir_load(grs, cls=SpectralCubeFITSDataset, kwargs={"nan_mask": 0.0})
     assert_equal(str(ds), "grs-50-cube.fits")
     for test in small_patch_amr(ds, _fields_grs, input_center="c", input_weight="ones"):
-        test_grs.__name__ = test.description
-        yield test
+        test()
 
 
 _fields_vels = (("fits", "velocity_x"), ("fits", "velocity_y"), ("fits", "velocity_z"))
@@ -41,8 +40,7 @@ def test_velocity_field():
     for test in small_patch_amr(
         ds, _fields_vels, input_center="c", input_weight="ones"
     ):
-        test_velocity_field.__name__ = test.description
-        yield test
+        test()
 
 
 acis = "xray_fits/acisf05356N003_evt2.fits.gz"
@@ -61,8 +59,7 @@ def test_acis():
     for test in small_patch_amr(
         ds, _fields_acis, input_center="c", input_weight="ones"
     ):
-        test_acis.__name__ = test.description
-        yield test
+        test()
 
 
 A2052 = "xray_fits/A2052_merged_0.3-2_match-core_tmap_bgecorr.fits"
@@ -77,8 +74,7 @@ def test_A2052():
     for test in small_patch_amr(
         ds, _fields_A2052, input_center="c", input_weight="ones"
     ):
-        test_A2052.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(vf)

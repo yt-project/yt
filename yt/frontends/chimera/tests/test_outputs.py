@@ -96,7 +96,7 @@ def test_2D():
     dd = ds.all_data()
     for field in _fields:
         if field != ("chimera", "shock"):
-            yield GenericArrayTest(ds, field_func, args=[field])
+            GenericArrayTest(ds, field_func, args=[field])()
 
 
 Three_D = "C15-3D-3deg/chimera_002715000_grid_1_01.h5"
@@ -181,7 +181,7 @@ def test_3D():
     dd = ds.all_data()
     for field in _fields:
         if field != ("chimera", "shock"):
-            yield GenericArrayTest(ds, field_func, args=[field])
+            GenericArrayTest(ds, field_func, args=[field])()
 
 
 @requires_file(Three_D)

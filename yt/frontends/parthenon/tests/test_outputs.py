@@ -45,7 +45,7 @@ def test_loading_data():
         def field_func(name):
             return dd[name]
 
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
 
     # reading data of two fields and compare against each other (data is squared in output)
     ad = ds.all_data()
@@ -103,8 +103,7 @@ def test_cluster():
     ds = data_dir_load(athenapk_cluster)
     assert_equal(str(ds), "athenapk_cluster.restart.00000")
     for test in small_patch_amr(ds, _fields_derived + _fields_derived_cluster):
-        test_cluster.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_ds(athenapk_disk)
@@ -122,7 +121,7 @@ def test_derived_fields():
         def field_func(name):
             return dd[name]
 
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
 
     # Check hydro, magnetic, and cooling fields defined from conserveds
     ds = data_dir_load(athenapk_cluster)
@@ -133,7 +132,7 @@ def test_derived_fields():
         def field_func(name):
             return dd[name]
 
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
 
 
 @requires_file(athenapk_cluster)

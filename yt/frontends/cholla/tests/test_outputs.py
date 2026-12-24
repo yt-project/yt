@@ -96,5 +96,4 @@ def test_cholla_data():
     for test in small_patch_amr(
         ds, _fields_chollasimple, input_center="c", input_weight="ones"
     ):
-        test_cholla_data.__name__ = test.description
-        yield test
+        test()

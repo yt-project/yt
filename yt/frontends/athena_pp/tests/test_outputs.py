@@ -36,7 +36,7 @@ def test_disk():
         return dd[field]
 
     for field in _fields_disk:
-        yield GenericArrayTest(ds, field_func, args=[field])
+        GenericArrayTest(ds, field_func, args=[field])()
 
 
 _fields_AM06 = ("temperature", "density", "velocity_magnitude", "magnetic_field_x")
@@ -49,8 +49,7 @@ def test_AM06():
     ds = data_dir_load(AM06)
     assert_equal(str(ds), "AM06.out1.00400")
     for test in small_patch_amr(ds, _fields_AM06):
-        test_AM06.__name__ = test.description
-        yield test
+        test()
 
 
 uo_AM06 = {

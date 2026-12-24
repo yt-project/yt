@@ -49,8 +49,7 @@ def test_radadvect():
     ds = data_dir_load(radadvect)
     assert_equal(str(ds), "plt00000")
     for test in small_patch_amr(ds, _orion_fields):
-        test_radadvect.__name__ = test.description
-        yield test
+        test()
 
 
 rt = "RadTube/plt00500"
@@ -61,8 +60,7 @@ def test_radtube():
     ds = data_dir_load(rt)
     assert_equal(str(ds), "plt00500")
     for test in small_patch_amr(ds, _orion_fields):
-        test_radtube.__name__ = test.description
-        yield test
+        test()
 
 
 star = "StarParticles/plrd01000"
@@ -73,8 +71,7 @@ def test_star():
     ds = data_dir_load(star)
     assert_equal(str(ds), "plrd01000")
     for test in small_patch_amr(ds, _orion_fields):
-        test_star.__name__ = test.description
-        yield test
+        test()
 
 
 LyA = "Nyx_LyA/plt00000"
@@ -87,8 +84,7 @@ def test_LyA():
     for test in small_patch_amr(
         ds, _nyx_fields, input_center="c", input_weight=("boxlib", "Ne")
     ):
-        test_LyA.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(LyA)
@@ -145,8 +141,7 @@ def test_RT_particles():
     ds = data_dir_load(RT_particles)
     assert_equal(str(ds), "plt00050")
     for test in small_patch_amr(ds, _castro_fields):
-        test_RT_particles.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(RT_particles)
@@ -196,8 +191,7 @@ def test_langmuir():
     for test in small_patch_amr(
         ds, _warpx_fields, input_center="c", input_weight=("mesh", "Ex")
     ):
-        test_langmuir.__name__ = test.description
-        yield test
+        test()
 
 
 plasma = "PlasmaAcceleration/plt00030_v2"
@@ -210,8 +204,7 @@ def test_plasma():
     for test in small_patch_amr(
         ds, _warpx_fields, input_center="c", input_weight=("mesh", "Ex")
     ):
-        test_plasma.__name__ = test.description
-        yield test
+        test()
 
 
 beam = "GaussianBeam/plt03008"
@@ -229,8 +222,7 @@ def test_beam():
     for test in small_patch_amr(
         ds, _warpx_fields, input_center="c", input_weight=("mesh", "Ex")
     ):
-        test_beam.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_file(plasma)
@@ -293,7 +285,7 @@ laser = "Laser/plt00015"
 @requires_ds(laser)
 def test_raw_fields():
     for field in _raw_fields:
-        yield GridValuesTest(laser, field)
+        GridValuesTest(laser, field)()
 
 
 @requires_file(rt)

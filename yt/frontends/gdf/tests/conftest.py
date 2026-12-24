@@ -23,6 +23,9 @@ def pytest_generate_tests(metafunc):
     # Loop over each test in test_params
     for test_name, params in test_params.items():
         if metafunc.function.__name__ == test_name:
-            # Parametrize
+            # Parametrize (only functions taking these arguments: the
+            # nose-style test_outputs_nose.py has a test of the same name)
             for param_name, param_vals in params.items():
+                if param_name not in metafunc.fixturenames:
+                    continue
                 metafunc.parametrize(param_name, param_vals[0], ids=param_vals[1])
