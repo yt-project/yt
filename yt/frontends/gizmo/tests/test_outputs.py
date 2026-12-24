@@ -31,8 +31,7 @@ def test_gizmo_64():
     ds = yt.load(g64)
     assert isinstance(ds, GizmoDataset)
     for test in sph_answer(ds, "snap_N64L16_135", 524288, fields):
-        test_gizmo_64.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")

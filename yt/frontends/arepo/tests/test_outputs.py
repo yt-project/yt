@@ -39,8 +39,7 @@ bullet_fields = OrderedDict(
 def test_arepo_bullet():
     ds = data_dir_load(bullet_h5)
     for test in sph_answer(ds, "snapshot_150", 26529600, bullet_fields):
-        test_arepo_bullet.__name__ = test.description
-        yield test
+        test()
 
 
 tng59_fields = OrderedDict(
@@ -64,8 +63,7 @@ tng59_fields = OrderedDict(
 def test_arepo_tng59():
     ds = data_dir_load(tng59_h5, kwargs={"bounding_box": _tng59_bbox})
     for test in sph_answer(ds, "halo_59", 10107142, tng59_fields):
-        test_arepo_tng59.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
@@ -110,5 +108,4 @@ def test_arepo_cr():
     ds = data_dir_load(cr_h5)
     assert ds.gamma_cr == ds.parameters["GammaCR"]
     for test in sph_answer(ds, "snapshot_039", 28313510, cr_fields):
-        test_arepo_cr.__name__ = test.description
-        yield test
+        test()

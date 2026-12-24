@@ -26,8 +26,7 @@ def test_snapshot_033():
     psc = ParticleSelectionComparison(ds)
     psc.run_defaults()
     for test in sph_answer(ds, "snap_033", 2 * 128**3, _fields):
-        test_snapshot_033.__name__ = test.description
-        yield test
+        test()
 
 
 @requires_module("h5py")
