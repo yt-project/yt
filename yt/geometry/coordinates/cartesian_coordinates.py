@@ -778,9 +778,7 @@ class CartesianCoordinateHandler(CoordinateHandler):
                 ftype = "gas"
             mask = pixelize_off_axis_cartesian(
                 buff,
-                data_source[ftype, "x"],
-                data_source[ftype, "y"],
-                data_source[ftype, "z"],
+                *(data_source[ftype, ax] for ax in self.axis_order),
                 data_source["px"],
                 data_source["py"],
                 data_source["pdx"],
