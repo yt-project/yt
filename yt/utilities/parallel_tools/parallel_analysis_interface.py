@@ -47,6 +47,10 @@ class FilterAllMessages(logging.Filter):
         return 0
 
 
+def _object_passthrough(obj):
+    return obj
+
+
 # Set up translation table and import things
 
 
@@ -1315,6 +1319,45 @@ class Communicator:
             except StopIteration:
                 mylog.debug("Probe loop ending.")
                 break
+
+    @parallel_passthrough
+    def par_combine(self, data, combine, encode=None, decode=None):
+        """This does a tree-reduction using custom encode and decode.  It
+        relies on a few things, most notably that any combine function (which
+        must take (local, other) as arguments) is both commutative and
+        associative.  It won't work if there's any difference in results with
+        subtle ordering differences.  The decode and encode functions take one
+        value and return something that can be broadcast, specifically bytes,
+        and if they are not supplied it will rely on pickling inside mpi4py.
+        """
+
+        if encode is None:
+            encode = _object_passthrough
+        if decode is None:
+            decode = _object_passthrough
+        rank = self.comm.rank
+        size = self.comm.size
+        # We reuse the logic from the quadtree buffers reduction here
+        mask = 1
+        while mask < size:
+            if (mask & rank) != 0:
+                target = (rank & ~mask) % size
+                self.comm.send(encode(data), dest=target, tag=mask)
+                break
+            else:
+                target = rank | mask
+                if target < size:
+                    data = combine(
+                        data, decode(self.comm.recv(source=target, tag=mask))
+                    )
+            mask <<= 1
+        # Final data ends up on the root task, so that's the only one we want to serialize on.
+        if not rank:
+            data = encode(data)
+        else:
+            data = None
+        final_data = self.comm.bcast(data, root=0)
+        return decode(final_data)
 
 
 communication_system = CommunicationSystem()

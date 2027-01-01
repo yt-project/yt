@@ -14,7 +14,6 @@ from distutils.ccompiler import CCompiler, new_compiler
 from distutils.sysconfig import customize_compiler
 from subprocess import PIPE, Popen
 from sys import platform as _platform
-import ewah_bool_utils
 from setuptools.command.build_ext import build_ext as _build_ext
 from setuptools.command.sdist import sdist as _sdist
 from setuptools.errors import CompileError, LinkError
@@ -439,7 +438,6 @@ def create_build_ext(lib_exts, cythonize_aliases):
             import numpy
 
             self.include_dirs.append(numpy.get_include())
-            self.include_dirs.append(ewah_bool_utils.get_include())
 
             define_macros = NUMPY_MACROS
             if USE_PY_LIMITED_API:

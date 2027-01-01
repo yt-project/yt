@@ -7,7 +7,6 @@
 --ignore-file=test_cython_fortran_utils\.py
 --ignore-file=test_data_reload\.py
 --ignore-file=test_eps_writer\.py
---ignore-file=test_ewah_write_load\.py
 --ignore-file=test_external_frontends\.py
 --ignore-file=test_field_access_pytest\.py
 --ignore-file=test_file_sanitizer\.py
@@ -57,5 +56,6 @@
 --ignore-file=test_perspective_matrix\.py
 --ignore-file=test_ramses2\.py
 --ignore-file=test_reference_frame_rotation\.py
+--ignore-file=test_particle_ptype_filtering\.py
 --ignore-file=test_binary_index\.py
 --ignore-file=test_sdf\.py

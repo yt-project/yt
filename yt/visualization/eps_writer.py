@@ -647,7 +647,12 @@ class DualEPS:
             yscale = scale * float(size[1]) / float(size[0])
         else:
             yscale = scale
-        image = pyx.bitmap.image(size[0], size[1], "RGB", figure_canvas.tostring_rgb())
+        image = pyx.bitmap.image(
+            size[0],
+            size[1],
+            "RGB",
+            np.asarray(figure_canvas.buffer_rgba())[..., :3].tobytes(),
+        )
         self.canvas.insert(
             pyx.bitmap.bitmap(
                 pos[0],
