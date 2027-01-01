@@ -1,4 +1,3 @@
-# Reference copy. Canonical location: yt/.github/workflows/answer-tests.yml
 name: answer-tests
 
 on:
@@ -10,15 +9,16 @@ on:
       ref:
         description: "Any ref or SHA to test (ignored if pr is set; blank = the ref this was dispatched from)"
         required: false
-      groups:
-        description: "Comma-separated answer-test group keys from tests/tests.yaml (blank = all, none = no answer groups)"
+      tests:
+        description: "Which tests to run"
+        type: choice
+        options: [all, unit, answer]
+        default: all
+      pytest_args:
+        description: "pytest arguments: a directory, file, file::test or 'yt -k name', split on whitespace with no quoting (blank = yt)"
         required: false
-      unittests:
-        description: "Run the other_tests jobs (unittests and cookbook). Untick for answer groups only."
-        type: boolean
-        default: true
       store_missing:
-        description: "Keep the answers generated for groups that have no store yet (they become the baseline). Off: such groups fail."
+        description: "Before the answer tests, generate and keep answers for groups that have none (they become the baseline)"
         type: boolean
         default: false
 
@@ -34,7 +34,6 @@ jobs:
       pull-requests: read   # pulls/{pr} head SHA
     outputs:
       sha: ${{ steps.pin.outputs.sha }}
-      groups: ${{ steps.pin.outputs.groups }}
     steps:
       - name: Pin the SHA to test
         id: pin
@@ -42,14 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr }}
           REF: ${{ inputs.ref }}
-          ANSWER_GROUPS: ${{ inputs.groups }}
-          UNITTESTS: ${{ inputs.unittests }}
         run: |
-          groups_lc=$(echo "$ANSWER_GROUPS" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
-          if [ "$groups_lc" = "none" ] && [ "$UNITTESTS" = "false" ]; then
-            echo "::error::nothing to run: groups=none and unittests unticked"
-            exit 1
-          fi
           if [ -n "$PR" ]; then
             sha=$(gh api "repos/${{ github.repository }}/pulls/${PR}" --jq .head.sha)
           elif [ -n "$REF" ]; then
@@ -57,9 +49,8 @@ jobs:
           else
             sha="${{ github.sha }}"
           fi
-          echo "testing ${sha} (pr='${PR}' ref='${REF}' groups='${ANSWER_GROUPS}' unittests='${UNITTESTS}')"
+          echo "testing ${sha} (pr='${PR}' ref='${REF}')"
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-          echo "groups=${ANSWER_GROUPS}" >> "$GITHUB_OUTPUT"
 
   answer-tests:
     needs: resolve
@@ -95,32 +86,128 @@ jobs:
       - name: Install dependencies and yt
         shell: bash
         env:
-          sync_args: --extra=full --group=nosetest --reinstall-package yt
+          sync_args: --extra=full --reinstall-package yt
           UV_PYTHON: ${{ env.PYTHON_VERSION }}
           YT_CI_SKIP_SYSTEM_DEPS: "1"   # libfuse2 is provisioned on the worker; runner has no sudo
         run: source ./tests/ci_install.sh
 
-      - name: Patch nosetest
-        # same as build-test.yaml: nose is unmaintained and still references collections.Callable
-        run: |
-          find .venv/lib/python${PYTHON_VERSION}/site-packages/nose -name '*.py' \
-            -exec sed -i -e 's/collections.Callable/collections.abc.Callable/g' '{}' ';'
-
       # YT_TEST_DATA_DIR (the dataset mount) and uv's PATH entry are exported into the runner's
       # environment by the worker's boot-runner.sh from /etc/yt-runner/env. Nothing here knows
       # where the data lives; the config-set line fails loudly on a runner that is not ours.
-      - name: Run answer tests
-        env:
-          YT_TEST_GROUPS: ${{ needs.resolve.outputs.groups }}
-          YT_STORE_MISSING: ${{ inputs.store_missing }}
-          YT_UNITTESTS: ${{ inputs.unittests }}
+      - name: Point yt at the test data
+        id: config
         run: |
           uv run --no-sync yt config set --local yt test_data_dir "${YT_TEST_DATA_DIR:?not exported by the runner}"
           uv run --no-sync yt config set --local yt supp_data_dir "${YT_TEST_DATA_DIR}/supp_data"
           rm -f ./*.xml
-          export NUM_WORKERS=$(( $(nproc) > 2 ? $(nproc) - 2 : 1 ))
-          echo "NUM_WORKERS=$NUM_WORKERS groups='${YT_TEST_GROUPS}' unittests='${YT_UNITTESTS}' store_missing='${YT_STORE_MISSING}'"
-          uv run --no-sync python tests/nose_runner.py
+
+      # Unit and answer tests need separate runs: --with-answer-testing skips every unit test.
+      - name: Run unit tests
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'answer' }}
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+        run: |
+          read -ra args <<< "${PYTEST_ARGS:-yt}"
+          uv run --no-sync pytest "${args[@]}" -ra --color=yes --junitxml=pytest-unit.xml
+
+      # Each group is stored in a scratch directory and copied into answers/ only if all of its
+      # tests passed and none were skipped, so a partial baseline is never kept. Groups that
+      # already have answers are left alone. A comparison against a missing store leaves an
+      # empty one behind, so an empty store counts as missing.
+      - name: Store missing answers
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'unit' && inputs.store_missing }}
+        run: |
+          cat > "${RUNNER_TEMP}/store_missing.py" <<'EOF'
+          import os
+          import shelve
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          import yaml
+
+          answers = Path(os.environ["YT_TEST_DATA_DIR"], "answers")
+          prefix = f"py{sys.version_info.major}{sys.version_info.minor}"
+
+
+          def has_answers(root, name):
+              if not any((root / name).glob(f"{name}*")):
+                  return False
+              with shelve.open(str(root / name / name), flag="r") as store:
+                  return len(store) > 0
+
+
+          def all_passed(xml):
+              if not xml.is_file():
+                  return False
+              suites = list(ET.parse(xml).getroot().iter("testsuite"))
+              total = {
+                  key: sum(int(suite.get(key, 0)) for suite in suites)
+                  for key in ("tests", "failures", "errors", "skipped")
+              }
+              return total.pop("tests") > 0 and not any(total.values())
+
+
+          with open("tests/tests.yaml") as fh:
+              groups = {k: v for k, v in yaml.safe_load(fh)["answer_tests"].items() if v}
+
+          stored, rejected = [], []
+          for group, entries in groups.items():
+              name = f"{prefix}_{group}"
+              if has_answers(answers, name):
+                  print(f"{name}: already has stored answers, leaving them alone", flush=True)
+                  continue
+              tests = []
+              for entry in entries:
+                  path, _, test = entry.partition(":")
+                  tests.append("::".join([path, *test.split(".")]))
+              xml = Path(f"pytest-store-{name}.xml")
+              with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+                  print(f"{name}: storing answers", flush=True)
+                  result = subprocess.run(
+                      [sys.executable, "-m", "pytest", *tests]
+                      + ["--with-answer-testing", "--answer-big-data", "--answer-store"]
+                      + [f"--local-dir={tmp}", "-ra", "--color=yes", f"--junitxml={xml}"]
+                  )
+                  if (
+                      result.returncode == 0
+                      and all_passed(xml)
+                      and has_answers(Path(tmp), name)
+                  ):
+                      shutil.rmtree(answers / name, ignore_errors=True)
+                      shutil.copytree(Path(tmp, name), answers / name)
+                      stored.append(name)
+                  else:
+                      rejected.append(name)
+
+          lines = [
+              f"{label} ({len(names)}): {' '.join(names)}"
+              for label, names in (
+                  ("Stored new answers", stored),
+                  ("Not stored, tests failed or were skipped", rejected),
+              )
+              if names
+          ] or ["No groups were missing answers"]
+          print("\n".join(lines))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.writelines(f"- {line}\n" for line in lines)
+          sys.exit(bool(rejected))
+          EOF
+          uv run --no-sync python "${RUNNER_TEMP}/store_missing.py"
+
+      # Do not pass --answer-store through pytest_args: it would overwrite the stored baselines.
+      - name: Run answer tests
+        if: ${{ !cancelled() && steps.config.outcome == 'success' && inputs.tests != 'unit' }}
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+        run: |
+          read -ra args <<< "${PYTEST_ARGS:-yt}"
+          uv run --no-sync pytest "${args[@]}" --with-answer-testing --answer-big-data \
+            --local-dir="${YT_TEST_DATA_DIR}/answers" \
+            -ra --color=yes --junitxml=pytest-answer.xml
 
       - name: Upload xunit results
         if: always()

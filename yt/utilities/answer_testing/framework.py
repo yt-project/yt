@@ -15,6 +15,7 @@ import time
 import warnings
 import zlib
 from collections import defaultdict
+from importlib.util import find_spec
 
 import numpy as np
 from matplotlib import image as mpimg
@@ -45,9 +46,9 @@ from yt.visualization import (
     profile_plotter as profile_plotter,
 )
 
-try:
+if find_spec("nose") is not None:
     from nose.plugins import Plugin
-except ImportError:
+else:
     # nose is only needed to run the AnswerTesting plugin, not to import
     # the helpers defined in this module (e.g. from pytest)
     Plugin = object

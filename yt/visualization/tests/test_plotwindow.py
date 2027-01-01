@@ -187,10 +187,9 @@ def test_attributes():
                 test = PlotWindowAttributeTest(
                     ds, plot_field, ax, attr_name, args, decimals
                 )
-                test_attributes.__name__ = test.description
-                yield test
+                test()
                 for n, r in CALLBACK_TESTS:
-                    yield PlotWindowAttributeTest(
+                    PlotWindowAttributeTest(
                         ds,
                         plot_field,
                         ax,
@@ -199,7 +198,7 @@ def test_attributes():
                         decimals,
                         callback_id=n,
                         callback_runners=r,
-                    )
+                    )()
 
 
 class TestHideAxesColorbar(unittest.TestCase):
