@@ -219,8 +219,23 @@ class BaseIOHandler:
 
     def _read_particle_fields(self, chunks, ptf, selector):
         # Now we have all the sizes, and we can allocate
-        for data_file in self._sorted_chunk_iterator(chunks):
-            data_file_data = self._read_particle_data_file(data_file, ptf, selector)
+        allowed = self._get_data_files_ptypes(list(chunks))
+        for data_file in sorted(allowed, key=lambda x: (x.filename, x.start)):
+            # Filter out the particle types we don't need. Note that this is
+            # reasonably conservative; in cases where we have multiple particle
+            # types, it will still open and read the file, or at least pass
+            # that off to the frontend-specific handler.  But, in cases where
+            # the data_file does have a ptype associated with it (for
+            # separating out indexing based on ptype) we can ditch those that
+            # don't match.
+            dfpt = allowed[data_file]
+            if dfpt is None:
+                ptf_f = ptf
+            else:
+                ptf_f = {pt: f for pt, f in ptf.items() if pt in dfpt}
+            if not ptf_f:
+                continue
+            data_file_data = self._read_particle_data_file(data_file, ptf_f, selector)
             # temporary trickery so it's still an iterator, need to adjust
             # the io_handler.BaseIOHandler.read_particle_selection() method
             # to not use an iterator.
@@ -234,6 +249,22 @@ class BaseIOHandler:
             for obj in chunk.objs:
                 data_files.update(obj.data_files)
         return data_files
+
+    @staticmethod
+    def _get_data_files_ptypes(chunks):
+        # This returns the allowed particles by data file for a given set of
+        # chunks.
+        allowed = {}
+        chunks = list(chunks)
+        for chunk in chunks:
+            for obj in chunk.objs:
+                ptypes = getattr(obj, "ptypes", None)
+                for df in obj.data_files:
+                    if ptypes is None or allowed.get(df, set()) is None:
+                        allowed[df] = None
+                    else:
+                        allowed.setdefault(df, set()).update(ptypes)
+        return allowed
 
     def _sorted_chunk_iterator(self, chunks):
         data_files = self._get_data_files(chunks)
