@@ -1192,12 +1192,12 @@ class Dataset(abc.ABC):
 
         """
         # If an optimized version exists on the Index object we'll use that
+        fields = list(iter_fields(fields))
         try:
             return self.index._find_field_values_at_points(fields, coords)
         except AttributeError:
             pass
 
-        fields = list(iter_fields(fields))
         out = []
 
         # This may be slow because it creates a data object for each point
