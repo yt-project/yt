@@ -28,7 +28,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Set up uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         version: ">=0.12.24,<0.13.0" # pin uv to avoid the lock file format going out-of-sync
         python-version: 3.14
@@ -102,7 +102,7 @@ jobs:
         persist-credentials: false
         submodules: ${{ matrix.tests-type == 'answer' }}
     - name: Set up Python
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         python-version: ${{ matrix.python-version }}
         cache-suffix: ${{ matrix.cache-suffix }}
@@ -149,7 +149,7 @@ jobs:
         submodules: true
         persist-credentials: false
     - name: Set up Python
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         python-version: '3.11'
         enable-cache: false
