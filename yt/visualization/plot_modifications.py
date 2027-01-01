@@ -1586,14 +1586,16 @@ class CuttingQuiverCallback(BaseQuiverCallback):
     def _get_quiver_data(self, plot, bounds: tuple, nx: int, ny: int):
         # calls the pixelizer, returns pixX, pixY, pixC arrays
         indices = np.argsort(plot.data["index", "dx"])[::-1].astype(np.int_)
+        positions = [
+            plot.data["index", ax].to("code_length")
+            for ax in plot.data.ds.coordinates.axis_order
+        ]
 
         pixX = np.zeros((ny, nx), dtype="f8")
         pixY = np.zeros((ny, nx), dtype="f8")
         pixelize_off_axis_cartesian(
             pixX,
-            plot.data["index", "x"].to("code_length"),
-            plot.data["index", "y"].to("code_length"),
-            plot.data["index", "z"].to("code_length"),
+            *positions,
             plot.data["px"],
             plot.data["py"],
             plot.data["pdx"],
@@ -1607,9 +1609,7 @@ class CuttingQuiverCallback(BaseQuiverCallback):
         )
         pixelize_off_axis_cartesian(
             pixY,
-            plot.data["index", "x"].to("code_length"),
-            plot.data["index", "y"].to("code_length"),
-            plot.data["index", "z"].to("code_length"),
+            *positions,
             plot.data["px"],
             plot.data["py"],
             plot.data["pdx"],
@@ -1628,9 +1628,7 @@ class CuttingQuiverCallback(BaseQuiverCallback):
             pixC = np.zeros((ny, nx), dtype="f8")
             pixelize_off_axis_cartesian(
                 pixC,
-                plot.data["index", "x"].to("code_length"),
-                plot.data["index", "y"].to("code_length"),
-                plot.data["index", "z"].to("code_length"),
+                *positions,
                 plot.data["px"],
                 plot.data["py"],
                 plot.data["pdx"],
