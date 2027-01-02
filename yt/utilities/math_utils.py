@@ -332,10 +332,9 @@ def rotate_vector_3D(a, dim, angle):
         )
     else:
         raise ValueError("dim must be 0, 1, or 2!")
-    if mod:
-        return np.dot(R, a.T).T[0]
-    else:
-        return np.dot(R, a.T).T
+    # unyt takes the unit registry from the first operand.
+    rotated = np.dot(a, R.T)
+    return rotated[0] if mod else rotated
 
 
 def modify_reference_frame(CoM, L, P=None, V=None):
@@ -488,9 +487,8 @@ def compute_rotational_velocity(CoM, L, P, V):
 
     Returns
     -------
-    v : array
-        An array N elements long that gives the circular rotational velocity
-        for each datum (particle).
+    v : (N,) array
+        The rotational speed of each point, in the same units as ``V``.
 
     Examples
     --------
@@ -507,10 +505,11 @@ def compute_rotational_velocity(CoM, L, P, V):
     L, P, V = modify_reference_frame(CoM, L, P, V)
     # Find the vector in the plane of the galaxy for each position point
     # that is perpendicular to the radial vector.
-    radperp = np.cross([0, 0, 1], P)
+    # P x (-z) is z x P and keeps P's unit registry.
+    radperp = np.cross(P, [0, 0, -1])
     # Find the component of the velocity along the radperp vector.
     # Unf., I don't think there's a better way to do this.
-    res = np.empty(V.shape[0], dtype="float64")
+    res = np.empty_like(V[:, 0], dtype="float64")
     for i, rp in enumerate(radperp):
         temp = np.dot(rp, V[i]) / np.dot(rp, rp) * rp
         res[i] = np.dot(temp, temp) ** 0.5
@@ -544,9 +543,9 @@ def compute_parallel_velocity(CoM, L, P, V):
 
     Returns
     -------
-    v : array
-        An array N elements long that gives the parallel velocity for
-        each datum (particle).
+    v : (N,) array
+        The signed velocity of each point along the angular momentum axis,
+        in the same units as ``V``.
 
     Examples
     --------
@@ -591,9 +590,8 @@ def compute_radial_velocity(CoM, L, P, V):
 
     Returns
     -------
-    v : array
-        An array N elements long that gives the radial velocity for
-        each datum (particle).
+    v : (N,) array
+        The radial speed of each point, in the same units as ``V``.
 
     Examples
     --------
@@ -612,7 +610,7 @@ def compute_radial_velocity(CoM, L, P, V):
     # with the cylindrical radial vector for this point.
     # Unf., I don't think there's a better way to do this.
     P[:, 2] = 0
-    res = np.empty(V.shape[0], dtype="float64")
+    res = np.empty_like(V[:, 0], dtype="float64")
     for i, rad in enumerate(P):
         temp = np.dot(rad, V[i]) / np.dot(rad, rad) * rad
         res[i] = np.dot(temp, temp) ** 0.5
